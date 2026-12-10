@@ -25,7 +25,7 @@ spec:
           # fixed name here, then rename and prune it in the busybox container.
           initContainers:
             - name: etcd-snapshot
-              image: ghcr.io/siderolabs/talosctl:v1.14.5
+              image: ghcr.io/siderolabs/talosctl:v1.14.8
               args:
                 - --talosconfig=/talos/talosconfig
                 - --nodes=$(CP_NODE)
