@@ -42,13 +42,13 @@ variable "headscale_hostname" {
 variable "headscale_version" {
   description = "Headscale release installed on first boot (no leading v)"
   type        = string
-  default     = "0.28.0"
+  default     = "0.29.8"
 }
 
 variable "headscale_deb_sha256" {
   description = "SHA-256 of headscale_<version>_linux_amd64.deb, from the release's checksums.txt"
   type        = string
-  default     = "8c3afb2e950e060d21bdefa98cda3accdcc1cb893bbed2e94a58de25a42f6dbe"
+  default     = "11033dcbf681ff0d143fa1f4f9360ac69fe87d52e09228d4bd51c5d68577be50"
 }
 
 variable "ssh_source_addresses" {
