@@ -210,10 +210,14 @@
       ]
     },
     {
-      "description": "Envoy Gateway carries all ingress traffic and its chart replaces the Gateway API CRDs on upgrade, so each minor gets its own PR with live-testing notes.",
+      "description": "Envoy Gateway carries all ingress traffic and its chart replaces the Gateway API CRDs on upgrade, so each minor gets its own PR.",
+      "matchDepNames": ["gateway-helm"],
+      "separateMultipleMinor": true
+    },
+    {
+      "description": "Envoy Gateway minor/major upgrade notes. Kept apart from separateMultipleMinor, which Renovate rejects alongside matchUpdateTypes.",
       "matchDepNames": ["gateway-helm"],
       "matchUpdateTypes": ["minor", "major"],
-      "separateMultipleMinor": true,
       "addLabels": ["needs-live-testing"],
       "prBodyNotes": [
         "Read the [Envoy Gateway v{{{newMajor}}}.{{{newMinor}}} release notes](https://gateway.envoyproxy.io/news/releases/notes/v{{{newMajor}}}.{{{newMinor}}}.0/) for breaking changes before merging.",
