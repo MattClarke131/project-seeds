@@ -17,6 +17,12 @@ cluster-side pieces that run the bot itself.
 - `cronjob.yaml` - runs `renovate/renovate` daily at 6 AM against
   `MattClarke131/project-seeds`
 
+## Config check
+
+`.github/workflows/renovate-config.yml` runs `renovate-config-validator` on a PR
+that changes `renovate.json`, `cronjob.yaml` or the workflow. It uses the
+CronJob's image tag, so config and Renovate version are checked together.
+
 ## Apply
 
 This namespace and the CronJob are Flux-managed (see
