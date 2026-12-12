@@ -100,9 +100,10 @@
   ],
   "hostRules": [
     {
-      "description": "lscr.io (linuxserver's registry, proxied through GitHub's infra) 429'd every *arr-stack lookup in a single run because Renovate fired them concurrently and burst past its short-window limit, even though the advertised rate (44000/minute) is generous. Capping concurrency here spaces the requests out instead.",
+      "description": "lscr.io (linuxserver's registry, proxied through GitHub's infra) 429'd every *arr-stack lookup in a single run because Renovate fired them concurrently and burst past its short-window limit, even though the advertised rate (44000/minute) is generous. Capping concurrency and request rate here spaces the requests out instead.",
       "matchHost": "lscr.io",
-      "concurrentRequestLimit": 1
+      "concurrentRequestLimit": 1,
+      "maxRequestsPerSecond": 1
     }
   ],
   "packageRules": [
