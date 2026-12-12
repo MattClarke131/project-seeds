@@ -1,0 +1,31 @@
+name: Renovate config
+
+# Path-filtered, so keep this out of required status checks: a PR that skips it would stay pending.
+on:
+  pull_request:
+    paths:
+      - renovate.json
+      - infrastructure/kubernetes/ci-cd/renovate/cronjob.yaml
+      - .github/workflows/renovate-config.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: renovate-config-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: renovate-config-validator
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Validate renovate.json with the CronJob's Renovate version
+        run: |
+          set -euo pipefail
+          image=$(grep -oE 'renovate/renovate:[0-9]+\.[0-9]+\.[0-9]+' infrastructure/kubernetes/ci-cd/renovate/cronjob.yaml)
+          # No file argument, so the validator treats renovate.json as repo config.
+          # No --strict: it also fails on old spellings that Renovate migrates by itself.
+          docker run --rm -v "$PWD:/repo:ro" -w /repo "$image" renovate-config-validator
