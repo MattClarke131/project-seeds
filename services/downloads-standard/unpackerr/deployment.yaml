@@ -29,7 +29,7 @@ spec:
         runAsNonRoot: true
       containers:
       - name: unpackerr
-        image: golift/unpackerr:v1.0.1
+        image: golift/unpackerr:v1.1.0
         securityContext:
           readOnlyRootFilesystem: true
           allowPrivilegeEscalation: false
