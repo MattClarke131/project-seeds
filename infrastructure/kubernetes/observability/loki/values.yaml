@@ -1,4 +1,4 @@
-deploymentMode: SingleBinary
+deploymentMode: Monolithic
 
 loki:
   auth_enabled: false
@@ -35,6 +35,7 @@ singleBinary:
     # deletion is unrecoverable). Retain means the same accidental
     # deletion only removes the StatefulSet; the PVC/PV survive since
     # nothing deletes them as a side effect.
+    enableStatefulSetAutoDeletePVC: true
     whenDeleted: Retain
     whenScaled: Retain
 
@@ -51,17 +52,12 @@ resultsCache:
 chunksCache:
   enabled: false
 
-# Try these keys for disabling canary
 lokiCanary:
   enabled: false
 
-monitoring:
-  selfMonitoring:
+gateway:
+  metrics:
     enabled: false
-    grafanaAgent:
-      installOperator: false
-    lokiCanary:
-      enabled: false
 
 test:
   enabled: false
