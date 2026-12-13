@@ -8,4 +8,5 @@ resources:
   - vikunja-mcp.yaml
   - listenerset-tailnet.yaml
   - httproute-tailnet.yaml
+  - securitypolicy-tailnet.yaml
   - networkpolicy.yaml

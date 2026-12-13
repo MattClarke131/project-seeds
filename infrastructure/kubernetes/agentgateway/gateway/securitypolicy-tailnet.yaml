@@ -1,0 +1,21 @@
+# Only tailnet traffic reaches agents.labmatt.com. It arrives from whichever Proxmox host is routing the subnet.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: agents-tailnet-only
+  namespace: agents
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: agents
+  authorization:
+    defaultAction: Deny
+    rules:
+      - name: subnet-routers
+        action: Allow
+        principal:
+          clientCIDRs:
+            - 10.0.10.10/32
+            - 10.0.10.11/32
+            - 10.0.10.5/32

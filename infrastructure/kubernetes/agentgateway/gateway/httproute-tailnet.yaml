@@ -1,4 +1,4 @@
-# agents.labmatt.com, for LAN and tailnet clients. Envoy terminates TLS; agent-gateway checks the API key.
+# agents.labmatt.com, for tailnet clients (securitypolicy-tailnet.yaml). Envoy terminates TLS; agent-gateway checks the API key.
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:

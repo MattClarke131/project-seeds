@@ -1,6 +1,6 @@
 # agentgateway
 
-[agentgateway](https://agentgateway.dev) is a Kubernetes Gateway API proxy for agent traffic. One gateway fronts MCP servers and requires an API key. LAN and tailnet clients reach it at `https://agents.labmatt.com`.
+[agentgateway](https://agentgateway.dev) is a Kubernetes Gateway API proxy for agent traffic. One gateway fronts MCP servers and requires an API key. Tailnet clients reach it at `https://agents.labmatt.com`; other sources get 403.
 
 ## Layout
 - **`controller/`**: namespace, both Helm charts (CRDs, then controller) and the controller's network policy. Flux Kustomization `agentgateway`, which waits for `envoy-gateway`.
@@ -44,6 +44,6 @@ Create both by hand, before the first deploy.
 ## Checking it
 ```bash
 kubectl -n agents get gateway,httproute,agentgatewaybackend,agentgatewaypolicy
-# Expect 401 (no key).
+# From a tailnet device; expect 401 (no key).
 curl -s -o /dev/null -w '%{http_code}\n' https://agents.labmatt.com/vikunja/mcp
 ```
