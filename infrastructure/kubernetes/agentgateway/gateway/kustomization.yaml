@@ -6,4 +6,6 @@ resources:
   - gateway.yaml
   - authentication.yaml
   - vikunja-mcp.yaml
+  - listenerset-tailnet.yaml
+  - httproute-tailnet.yaml
   - networkpolicy.yaml
