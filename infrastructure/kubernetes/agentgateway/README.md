@@ -18,7 +18,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 |---|---|---|
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
 
-A new route also needs an egress rule in `gateway/networkpolicy.yaml`. In the cluster, only the internal Envoy Gateway may reach the proxy.
+A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
 ## Secrets
 Create both by hand, before the first deploy.

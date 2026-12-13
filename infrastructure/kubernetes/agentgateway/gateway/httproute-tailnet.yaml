@@ -13,6 +13,11 @@ spec:
   hostnames:
     - agents.labmatt.com
   rules:
-    - backendRefs:
+    # Each path is opened here by name, so a new agent-gateway route stays internal until added.
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /vikunja/mcp
+      backendRefs:
         - name: agent-gateway
           port: 8080

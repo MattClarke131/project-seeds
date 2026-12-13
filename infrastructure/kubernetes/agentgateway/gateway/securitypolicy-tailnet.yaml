@@ -1,4 +1,4 @@
-# Only tailnet traffic reaches agents.labmatt.com. It arrives from whichever Proxmox host is routing the subnet.
+# Only tailnet traffic reaches agents.labmatt.com. It arrives from razlo, the Proxmox host routing the subnet; another router needs its address here.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
 metadata:
@@ -16,6 +16,4 @@ spec:
         action: Allow
         principal:
           clientCIDRs:
-            - 10.0.10.10/32
             - 10.0.10.11/32
-            - 10.0.10.5/32
