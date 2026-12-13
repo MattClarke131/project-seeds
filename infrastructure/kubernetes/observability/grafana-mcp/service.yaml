@@ -1,0 +1,15 @@
+# Internal only; agentgateway is its one client.
+apiVersion: v1
+kind: Service
+metadata:
+  name: grafana-mcp
+  namespace: observability
+spec:
+  type: ClusterIP
+  selector:
+    app: grafana-mcp
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      protocol: TCP

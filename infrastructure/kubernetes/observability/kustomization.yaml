@@ -20,6 +20,9 @@ resources:
   - dashboards/truenas-overview.yaml
   - envoy-gateway/podmonitors.yaml
   - flux-monitoring/podmonitor.yaml
+  - grafana-mcp/deployment.yaml
+  - grafana-mcp/service.yaml
+  - grafana-mcp/ciliumnetworkpolicy.yaml
   - graphite-exporter/deployment.yaml
   - graphite-exporter/servicemonitor.yaml
   - kube-prometheus-stack/cnpg-podmonitor.yaml
