@@ -13,6 +13,7 @@ spec:
   jobTemplate:
     spec:
       activeDeadlineSeconds: 1800  # kill a hung run so Forbid doesn't skip every later run
+      backoffLimit: 1  # one retry for a passing GitHub or registry error
       template:
         spec:
           restartPolicy: Never
@@ -26,6 +27,15 @@ spec:
           containers:
             - name: renovate
               image: renovate/renovate:44.264.1
+              # Renovate exits 0 even when it rejects renovate.json, so fail the Job unless the run reports "done".
+              # "args" keeps the image's entrypoint, which sets up the tool installer.
+              args:
+                - bash
+                - -c
+                - |
+                  set -eo pipefail
+                  renovate | tee /tmp/renovate.log
+                  grep -qE '^ +"result": "done",?$' /tmp/renovate.log
               env:
                 - name: RENOVATE_PLATFORM
                   value: "github"
