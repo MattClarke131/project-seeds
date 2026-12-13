@@ -124,8 +124,14 @@ ip route | grep 10.0.10
 ### (Optional) Step 8: Advertise the Network on Tailnet
 If using Tailscale, advertise the new subnet from **each** Proxmox node:
 ```bash
-tailscale up --login-server <headscale address> --advertise-routes=10.0.10.0/24 --accept-routes --ssh
+tailscale up --login-server <headscale address> --advertise-routes=10.0.10.0/24 --accept-routes=false --ssh
 ```
+Do not enable `--accept-routes` on a Proxmox node. Headscale serves the subnet from one primary node, and every other node with `accept-routes` sends its own LAN traffic through Tailscale to that primary. Replies never return, so the node drops off the LAN (ping, SSH, the web UI on 8006 and node-exporter on 9100 all time out) while its VMs keep running. Tailscale addresses still work, so reach the node at its `100.64.x.x` address to fix it:
+```bash
+tailscale set --accept-routes=false
+```
+Check with `tailscale debug prefs | grep RouteAll` (expect `false`) and `ip route get 10.0.10.1` (expect `dev vmbr0`).
+
 On your local machine, accept the advertised route:
 ```bash
 tailscale up --accept-routes
