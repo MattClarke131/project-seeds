@@ -8,8 +8,16 @@ spec:
   endpointSelector:
     matchLabels:
       gateway.networking.k8s.io/gateway-name: agent-gateway
-  # Kubelet probes only. kubectl port-forward bypasses policy.
+  # Kubelet probes and the internal Envoy Gateway. kubectl port-forward bypasses policy.
   ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: internal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
     - fromEntities:
         - host
       toPorts:

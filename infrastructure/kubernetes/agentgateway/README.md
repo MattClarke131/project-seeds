@@ -1,6 +1,6 @@
 # agentgateway
 
-[agentgateway](https://agentgateway.dev) is a Kubernetes Gateway API proxy for agent traffic. One internal gateway fronts MCP servers and requires an API key.
+[agentgateway](https://agentgateway.dev) is a Kubernetes Gateway API proxy for agent traffic. One gateway fronts MCP servers and requires an API key. Tailnet clients reach it at `https://agents.labmatt.com`; other sources get 403.
 
 ## Layout
 - **`controller/`**: namespace, both Helm charts (CRDs, then controller) and the controller's network policy. Flux Kustomization `agentgateway`, which waits for `envoy-gateway`.
@@ -18,7 +18,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 |---|---|---|
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
 
-A new route also needs an egress rule in `gateway/networkpolicy.yaml`. The proxy accepts no in-cluster traffic, so clients connect by port-forward.
+A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
 ## Secrets
 Create both by hand, before the first deploy.
@@ -44,7 +44,6 @@ Create both by hand, before the first deploy.
 ## Checking it
 ```bash
 kubectl -n agents get gateway,httproute,agentgatewaybackend,agentgatewaypolicy
-kubectl -n agents port-forward svc/agent-gateway 8080:8080
-# In another terminal; expect 401 (no key).
-curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/vikunja/mcp
+# From a tailnet device; expect 401 (no key).
+curl -s -o /dev/null -w '%{http_code}\n' https://agents.labmatt.com/vikunja/mcp
 ```

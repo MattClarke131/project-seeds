@@ -27,6 +27,7 @@ variable "gateway_hostnames" {
   type        = set(string)
   default = [
     "13ft",
+    "agents",
     "audiobooks",
     "autobrr",
     "bazarr",
