@@ -17,7 +17,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 | Path | Backend | Access |
 |---|---|---|
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
-| `/kubernetes/mcp` | [kubernetes-mcp](../kubernetes-mcp/README.md), read-only | Keys with metadata `kubernetes: read` |
+| `/kubernetes/mcp` | [kubernetes-mcp](../kubernetes-mcp/README.md), read-only | Keys with metadata `kubernetes: reader` |
 
 A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
@@ -50,7 +50,7 @@ Create these by hand. Do 1 to 3 before the first deploy.
 5. Allow a key to use the Kubernetes tools. This keeps the key and any other metadata.
    ```bash
    kubectl -n agents get secret agentgateway-api-keys -o json \
-     | jq '.data.laptop |= (@base64d | fromjson | .metadata.kubernetes = "read" | tojson | @base64)' \
+     | jq '.data.laptop |= (@base64d | fromjson | .metadata.kubernetes = "reader" | tojson | @base64)' \
      | kubectl replace -f -
    ```
 

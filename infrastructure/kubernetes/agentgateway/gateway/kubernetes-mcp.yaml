@@ -24,7 +24,7 @@ spec:
         action: Allow
         policy:
           matchExpressions:
-            - apiKey.kubernetes == "read"
+            - apiKey.kubernetes == "reader"
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
