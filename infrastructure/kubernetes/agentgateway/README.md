@@ -23,7 +23,7 @@ A new route also needs an egress rule in `gateway/networkpolicy.yaml`. The proxy
 ## Secrets
 Create both by hand, before the first deploy.
 
-1. In Vikunja, open Settings → MCP and create a token with the **Read only** preset.
+1. In Vikunja, open Settings → MCP and create a token with the **Typed tools read + write** preset, or **Read only** to block changes. Tokens cannot be edited later.
 2. Store it for the proxy:
    ```bash
    read -rs "VIKUNJA_TOKEN?Vikunja token: "
@@ -37,7 +37,7 @@ Create both by hand, before the first deploy.
    HASH=$(printf %s "$KEY" | shasum -a 256 | cut -d' ' -f1)
    kubectl -n agents create secret generic agentgateway-api-keys \
      --from-literal=laptop="{\"keyHash\":\"sha256:$HASH\"}"
-   echo "AGENTGATEWAY_API_KEY=$KEY" >> ~/.env
+   security add-generic-password -a "$USER" -s agentgateway -w "$KEY"  # macOS Keychain
    unset KEY HASH
    ```
 
@@ -51,7 +51,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/vikunja/mcp
 
 Connect Claude Code through the port-forward:
 ```bash
-source ~/.env
+AGENTGATEWAY_API_KEY=$(security find-generic-password -s agentgateway -w)
 claude mcp add --transport http --header "Authorization: Bearer $AGENTGATEWAY_API_KEY" \
   vikunja http://127.0.0.1:8080/vikunja/mcp
 ```
