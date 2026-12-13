@@ -48,10 +48,3 @@ kubectl -n agents port-forward svc/agent-gateway 8080:8080
 # In another terminal; expect 401 (no key).
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8080/vikunja/mcp
 ```
-
-Connect Claude Code through the port-forward:
-```bash
-AGENTGATEWAY_API_KEY=$(security find-generic-password -s agentgateway -w)
-claude mcp add --transport http vikunja http://127.0.0.1:8080/vikunja/mcp \
-  --header "Authorization: Bearer $AGENTGATEWAY_API_KEY"
-```
