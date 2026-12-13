@@ -13,7 +13,7 @@ spec:
   jobTemplate:
     spec:
       activeDeadlineSeconds: 1800  # kill a hung run so Forbid doesn't skip every later run
-      backoffLimit: 1  # one retry for a passing GitHub or registry error
+      backoffLimit: 3  # retries for passing GitHub or registry errors, such as lscr.io 429s
       template:
         spec:
           restartPolicy: Never
