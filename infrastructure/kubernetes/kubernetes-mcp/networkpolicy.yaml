@@ -1,0 +1,28 @@
+# Default-deny: the agentgateway proxy and kubelet probes in, the API server out.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: kubernetes-mcp
+  namespace: kubernetes-mcp
+spec:
+  endpointSelector:
+    matchLabels:
+      app: kubernetes-mcp
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: agents
+            gateway.networking.k8s.io/gateway-name: agent-gateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - kube-apiserver

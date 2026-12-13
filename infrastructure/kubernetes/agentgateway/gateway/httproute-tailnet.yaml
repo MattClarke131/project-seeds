@@ -18,6 +18,9 @@ spec:
         - path:
             type: PathPrefix
             value: /vikunja/mcp
+        - path:
+            type: PathPrefix
+            value: /kubernetes/mcp
       backendRefs:
         - name: agent-gateway
           port: 8080

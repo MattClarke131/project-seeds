@@ -17,11 +17,12 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 | Path | Backend | Access |
 |---|---|---|
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
+| `/kubernetes/mcp` | [kubernetes-mcp](../kubernetes-mcp/README.md), read-only | Keys with metadata `kubernetes: read` |
 
 A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
 ## Secrets
-Create both by hand, before the first deploy.
+Create these by hand. Do 1 to 3 before the first deploy.
 
 1. In Vikunja, open Settings → MCP and create a token with the **Typed tools read + write** preset, or **Read only** to block changes. Tokens cannot be edited later.
 2. Store it for the proxy:
@@ -39,6 +40,18 @@ Create both by hand, before the first deploy.
      --from-literal=laptop="{\"keyHash\":\"sha256:$HASH\"}"
    security add-generic-password -a "$USER" -s agentgateway -w "$KEY"  # macOS Keychain
    unset KEY HASH
+   ```
+4. Copy the Kubernetes MCP token, once Flux has created it. Recreate the copy if the original changes.
+   ```bash
+   kubectl -n agents create secret generic kubernetes-mcp-token \
+     --from-file=Authorization=<(kubectl -n kubernetes-mcp get secret kubernetes-mcp-token \
+       -o jsonpath='{.data.token}' | base64 -d)
+   ```
+5. Allow a key to use the Kubernetes tools. This keeps the key and any other metadata.
+   ```bash
+   kubectl -n agents get secret agentgateway-api-keys -o json \
+     | jq '.data.laptop |= (@base64d | fromjson | .metadata.kubernetes = "read" | tojson | @base64)' \
+     | kubectl replace -f -
    ```
 
 ## Checking it
