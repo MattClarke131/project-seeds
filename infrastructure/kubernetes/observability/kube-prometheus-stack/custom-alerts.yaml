@@ -431,3 +431,18 @@ spec:
               {{ $labels.container }} has had {{ $value }} downloaded items
               failing to import for 24 hours. They will not import on their
               own; see Activity > Queue in the app.
+
+    - name: custom-renovate
+      rules:
+        # Runs daily, so 26h without a success means the latest run failed, hung or never started.
+        - alert: RenovateNotSucceeding
+          expr: time() - kube_cronjob_status_last_successful_time{namespace="ci-cd", cronjob="renovate"} > 26 * 3600
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Renovate has had no successful run for over a day."
+            description: >-
+              No dependency update PRs will open until it succeeds. Check the
+              latest run with `kubectl logs -n ci-cd job/<name>`
+              (names from `kubectl get jobs -n ci-cd`).

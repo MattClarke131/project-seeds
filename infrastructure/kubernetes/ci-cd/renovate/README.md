@@ -23,6 +23,12 @@ cluster-side pieces that run the bot itself.
 that changes `renovate.json`, `cronjob.yaml` or the workflow. It uses the
 CronJob's image tag, so config and Renovate version are checked together.
 
+## Failure alert
+
+The Job fails unless Renovate reports `"result": "done"`. The
+`RenovateNotSucceeding` rule sends a critical ntfy alert after 26 hours without
+a successful run.
+
 ## Apply
 
 This namespace and the CronJob are Flux-managed (see
