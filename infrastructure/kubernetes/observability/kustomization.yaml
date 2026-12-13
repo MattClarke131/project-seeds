@@ -37,6 +37,7 @@ resources:
   - metrics-server/helmrelease.yaml
   - promtail/helmrepository.yaml
   - promtail/helmrelease.yaml
+  - loki/helmrepository.yaml
   - loki/helmrelease.yaml
   - json-exporter/helmrelease.yaml
   - ntfy-alertmanager/configmap.yaml

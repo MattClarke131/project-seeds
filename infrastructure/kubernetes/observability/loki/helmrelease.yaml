@@ -1,7 +1,7 @@
 # Migrated from a manually-run `helm install` (see values.yaml for the
 # equivalent standalone file, kept as reference) as part of #15 - Flux
-# now owns this release. Uses the `grafana` HelmRepository defined in
-# ../promtail/helmrepository.yaml, same chart source.
+# now owns this release. Uses the community chart: the one in
+# grafana/helm-charts only updates Grafana Enterprise Logs (grafana/loki#20705).
 apiVersion: helm.toolkit.fluxcd.io/v2
 kind: HelmRelease
 metadata:
@@ -14,10 +14,10 @@ spec:
   chart:
     spec:
       chart: loki
-      version: "7.7.0"
+      version: "22.0.1"
       sourceRef:
         kind: HelmRepository
-        name: grafana
+        name: grafana-community
   install:
     remediation:
       retries: 1
@@ -25,7 +25,7 @@ spec:
     remediation:
       retries: 1
   values:
-    deploymentMode: SingleBinary
+    deploymentMode: Monolithic
 
     loki:
       auth_enabled: false
@@ -62,6 +62,7 @@ spec:
         # also Delete, so PVC deletion is unrecoverable). Retain means
         # the same accidental deletion only removes the StatefulSet; the
         # PVC/PV survive since nothing deletes them as a side effect.
+        enableStatefulSetAutoDeletePVC: true
         whenDeleted: Retain
         whenScaled: Retain
 
@@ -81,13 +82,9 @@ spec:
     lokiCanary:
       enabled: false
 
-    monitoring:
-      selfMonitoring:
+    gateway:
+      metrics:
         enabled: false
-        grafanaAgent:
-          installOperator: false
-        lokiCanary:
-          enabled: false
 
     test:
       enabled: false
