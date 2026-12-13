@@ -13,7 +13,7 @@ spec:
     # xDS: every proxy pulls its config from the controller.
     - fromEndpoints:
         - matchLabels:
-            app.kubernetes.io/managed-by: agentgateway
+            gateway.networking.k8s.io/gateway-class-name: agentgateway
       toPorts:
         - ports:
             - port: "9978"
