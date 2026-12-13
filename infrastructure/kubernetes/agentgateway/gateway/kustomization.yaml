@@ -4,4 +4,6 @@ kind: Kustomization
 resources:
   - parameters.yaml
   - gateway.yaml
+  - authentication.yaml
+  - vikunja-mcp.yaml
   - networkpolicy.yaml
