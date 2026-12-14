@@ -21,7 +21,6 @@ spec:
         key: HTTP_TOKEN
     # Only these tools are callable or listed, and only for keys with this role.
     # jellyfin_libraries is left out because it 403s for jellyfin-mcp's non-admin user.
-    # jellyfin_download_link is left out because its link only resolves inside the cluster.
     mcp:
       authorization:
         action: Allow
