@@ -17,7 +17,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 | Path | Backend | Access |
 |---|---|---|
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
-| `/jellyfin/mcp` | [jellyfin-mcp](../../../services/jellyfin/jellyfin-mcp/README.md) | Keys with role `jellyfin-reader`: ten read-only tools |
+| `/jellyfin/mcp` | [jellyfin-mcp](../../../services/jellyfin/jellyfin-mcp/README.md) | Keys with role `jellyfin-reader`: nine read-only tools |
 
 A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
@@ -61,4 +61,4 @@ kubectl -n agents get gateway,httproute,agentgatewaybackend,agentgatewaypolicy
 curl -s -o /dev/null -w '%{http_code}\n' https://agents.labmatt.com/vikunja/mcp
 ```
 
-With a key that has the `jellyfin-reader` role, `tools/list` on `/jellyfin/mcp` shows the ten tools and no `jellyfin_libraries`.
+With a key that has the `jellyfin-reader` role, `tools/list` on `/jellyfin/mcp` shows nine tools, without `jellyfin_libraries` or `jellyfin_download_link`.
