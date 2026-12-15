@@ -17,11 +17,12 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 | Path | Backend | Access |
 |---|---|---|
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
+| `/jellyfin/mcp` | [jellyfin-mcp](../../../services/jellyfin/jellyfin-mcp/README.md) | Keys with role `jellyfin-reader`: nine read-only tools |
 
 A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
 ## Secrets
-Create both by hand, before the first deploy.
+Create these by hand, before deploying the route that needs them.
 
 1. In Vikunja, open Settings → MCP and create a token with the **Typed tools read + write** preset, or **Read only** to block changes. Tokens cannot be edited later.
 2. Store it for the proxy:
@@ -40,6 +41,18 @@ Create both by hand, before the first deploy.
    security add-generic-password -a "$USER" -s agentgateway -w "$KEY"  # macOS Keychain
    unset KEY HASH
    ```
+4. Copy jellyfin-mcp's bearer token. Update both copies when rotating it.
+   ```bash
+   kubectl -n jellyfin get secret jellyfin-mcp-http-token -o json \
+     | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name, namespace: "agents"}}' \
+     | kubectl create -f -
+   ```
+5. Give a key the `jellyfin-reader` role. Without it, the key sees no Jellyfin tools. This keeps the key and its hash:
+   ```bash
+   kubectl -n agents get secret agentgateway-api-keys -o json \
+     | jq '.data.laptop |= (@base64d | fromjson | .metadata.role = "jellyfin-reader" | tojson | @base64)' \
+     | kubectl replace -f -
+   ```
 
 ## Checking it
 ```bash
@@ -47,3 +60,5 @@ kubectl -n agents get gateway,httproute,agentgatewaybackend,agentgatewaypolicy
 # From a tailnet device; expect 401 (no key).
 curl -s -o /dev/null -w '%{http_code}\n' https://agents.labmatt.com/vikunja/mcp
 ```
+
+With a key that has the `jellyfin-reader` role, `tools/list` on `/jellyfin/mcp` shows nine tools, without `jellyfin_libraries` or `jellyfin_download_link`.
