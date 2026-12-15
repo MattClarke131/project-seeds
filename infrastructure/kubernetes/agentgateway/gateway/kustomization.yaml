@@ -5,6 +5,7 @@ resources:
   - parameters.yaml
   - gateway.yaml
   - authentication.yaml
+  - grafana-mcp.yaml
   - vikunja-mcp.yaml
   - jellyfin-mcp.yaml
   - listenerset-tailnet.yaml

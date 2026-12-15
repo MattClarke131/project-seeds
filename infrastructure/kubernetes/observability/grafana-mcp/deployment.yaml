@@ -1,0 +1,74 @@
+# Official Grafana MCP server (grafana/mcp-grafana). It holds no Grafana credential:
+# agentgateway sends the service account token with each request.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana-mcp
+  namespace: observability
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: grafana-mcp
+  template:
+    metadata:
+      labels:
+        app: grafana-mcp
+    spec:
+      automountServiceAccountToken: false
+      # The observability namespace enforces `privileged` Pod Security, so lock this pod down here.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: grafana-mcp
+          image: grafana/mcp-grafana:2.7.0@sha256:e01df3c489fd9efcc93c768b0bcc6db7d4884e2b814bd64a7c61f97f8249d67b
+          args:
+            - --transport=streamable-http
+            - --address=0.0.0.0:8000
+            # agentgateway forwards the client's Host header; any other Host gets 403.
+            - --allowed-hosts=agents.labmatt.com
+            # The kubelet probes by pod IP, which this listener accepts.
+            - --healthz-address=0.0.0.0:8001
+            # Rejects requests without a token of their own, and refuses to start with a shared one.
+            - --require-user-credentials
+            - --enabled-tools=datasource,prometheus,loki
+            - --disable-write
+            - --usage-stats=disabled
+          env:
+            - name: GRAFANA_URL
+              value: http://kube-prometheus-stack-grafana.observability.svc.cluster.local
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+            - name: health
+              containerPort: 8001
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: health
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL

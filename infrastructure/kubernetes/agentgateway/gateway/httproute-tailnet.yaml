@@ -17,6 +17,9 @@ spec:
     - matches:
         - path:
             type: PathPrefix
+            value: /grafana/mcp
+        - path:
+            type: PathPrefix
             value: /vikunja/mcp
         - path:
             type: PathPrefix
