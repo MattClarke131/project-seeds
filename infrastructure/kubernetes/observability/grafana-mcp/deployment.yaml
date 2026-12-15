@@ -29,8 +29,8 @@ spec:
           args:
             - --transport=streamable-http
             - --address=0.0.0.0:8000
-            # agentgateway forwards the client's Host header; any other Host gets 403.
-            - --allowed-hosts=agents.labmatt.com
+            # In-cluster, agentgateway sends the Service name as Host (no port); other Hosts get 403.
+            - --allowed-hosts=agents.labmatt.com,grafana-mcp.observability.svc.cluster.local
             # The kubelet probes by pod IP, which this listener accepts.
             - --healthz-address=0.0.0.0:8001
             # Rejects requests without a token of their own, and refuses to start with a shared one.
