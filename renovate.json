@@ -188,6 +188,16 @@
       "commitMessagePrefix": "[Auto-Merge]"
     },
     {
+      "description": "Automerge ntfy's patch bumps. It is tailnet-only and a bad patch rolls back easily. Minors stay manual since they have changed config and auth behavior.",
+      "matchPackageNames": ["binwiederhier/ntfy"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false,
+      "commitMessagePrefix": "[Auto-Merge]"
+    },
+    {
       "description": "newt carries all public ingress through the Pangolin tunnel, so its bumps always stay manual.",
       "matchPackageNames": ["fosrl/newt"],
       "automerge": false
