@@ -122,7 +122,7 @@ spec:
       # ("Unrecognized host/PassKey"). Runs in this pod so calls leave from the VPN exit IP.
       # Call rules are in #394.
       - name: mam-dynamic-seedbox
-        image: curlimages/curl:8.23.0
+        image: curlimages/curl:8.24.0
         securityContext:
           runAsNonRoot: true
           # Matches qbittorrent's PUID/PGID so it can write to the shared config volume.
