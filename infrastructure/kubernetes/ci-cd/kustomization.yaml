@@ -2,11 +2,19 @@
 # Kustomization CR that reconciles this path, and #15 for the rollout plan
 # this cutover is part of.
 #
-# The renovate-github-token Secret (see renovate/README.md) is created
-# imperatively and intentionally not listed here - it stays untouched by
-# prune.
+# The renovate-github-token and prepull-github-token Secrets (see
+# renovate/README.md and prepull/README.md) are created imperatively and
+# intentionally not listed here - they stay untouched by prune.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   - namespace.yaml
   - renovate/cronjob.yaml
+  - prepull/rbac.yaml
+  - prepull/cronjob.yaml
+
+configMapGenerator:
+  - name: prepull-script
+    namespace: ci-cd
+    files:
+      - prepull/prepull.sh
