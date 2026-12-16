@@ -1,0 +1,62 @@
+{
+  "databases": ["database/postgres", "immich/immich-db"],
+  "database_kustomizations": ["database"],
+  "stages": [
+    {
+      "name": "tunnel, monitoring, jellyfin",
+      "kustomizations": ["tunnel", "observability", "jellyfin"],
+      "helmreleases": ["observability/kube-prometheus-stack", "observability/headlamp", "jellyfin/jellyfin"],
+      "workloads": [
+        "tunnel/deployment/newt",
+        "observability/deployment/kube-prometheus-stack-grafana",
+        "observability/deployment/ntfy",
+        "observability/deployment/ntfy-alertmanager",
+        "observability/deployment/graphite-exporter",
+        "observability/deployment/json-exporter-prometheus-json-exporter",
+        "observability/deployment/headlamp",
+        "observability/deployment/grafana-mcp",
+        "kube-system/deployment/reflector",
+        "kube-system/deployment/hubble-relay",
+        "jellyfin/deployment/jellyfin",
+        "jellyfin/deployment/jellyfin-mcp",
+        "jellyfin/deployment/jellystat"
+      ]
+    },
+    {
+      "name": "small apps",
+      "kustomizations": ["vikunja", "ladder", "13ft", "ingress", "agentgateway", "agentgateway-gateway"],
+      "helmreleases": ["agents/agentgateway"],
+      "workloads": [
+        "agents/deployment/agentgateway",
+        "agents/deployment/agent-gateway",
+        "vikunja/deployment/vikunja",
+        "ladder/deployment/ladder",
+        "ladder/deployment/flaresolverr",
+        "13ft/deployment/13ft",
+        "test-ingress/deployment/hello-world"
+      ]
+    },
+    {
+      "name": "immich",
+      "kustomizations": ["immich"],
+      "helmreleases": ["immich/immich"],
+      "workloads": [
+        "immich/deployment/immich-valkey",
+        "immich/deployment/immich-server",
+        "immich/deployment/immich-power-tools"
+      ]
+    },
+    {
+      "name": "restricted downloads",
+      "kustomizations": ["downloads-restricted"],
+      "workloads": ["downloads-restricted/deployment/*"]
+    },
+    {
+      "name": "downloads",
+      "kustomizations": ["downloads-standard"],
+      "helmreleases": ["downloads-standard/seerr"],
+      "workloads": ["downloads-standard/statefulset/*", "downloads-standard/deployment/*"],
+      "cronjobs": ["downloads-standard/recyclarr", "downloads-standard/upgrade-search"]
+    }
+  ]
+}
