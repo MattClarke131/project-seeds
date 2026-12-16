@@ -14,8 +14,8 @@ A CronJob (`infrastructure/kubernetes/ci-cd/prepull/`) runs every 10 minutes bet
 2. Skip any PR whose head commit already has a green `prepull` status.
 3. Find the PR's new image references.
    - Image bumps: compare every changed YAML file at the PR head and its merge base. A reference counts as new when it is in the head and not the base. This covers `image:` strings, `repository` plus `tag` pairs, and `--flag=registry/name:tag` container args.
-   - Chart bumps: when a HelmRelease's chart version changes, run `helm template` for the old and new version with the release's inline values. References in the new render and not the old one are new.
-4. Pick the nodes for each image: the nodes already running the same repository, or every worker when none run it.
+   - Chart bumps: when a HelmRelease's chart or inline values change, run `helm template` for the old and new release. References in the new render and not the old one are new.
+4. Pick the nodes for each image: the nodes already running the same repository, or every worker when none run it. Cordoned nodes are skipped.
 5. Pull onto each node with a short-lived pod in `ci-cd`.
    - The pod's command does not exist, so the app never starts.
    - The kubelet pulls the image first. The pod then fails to start, which is the signal that the pull finished.

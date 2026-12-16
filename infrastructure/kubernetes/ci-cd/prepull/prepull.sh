@@ -6,7 +6,8 @@ set -uo pipefail
 REPO="${REPO:-MattClarke131/project-seeds}"
 NAMESPACE="${NAMESPACE:-ci-cd}"
 PROMETHEUS_URL="${PROMETHEUS_URL:-http://kube-prometheus-stack-prometheus.observability.svc.cluster.local:9090}"
-WINDOW_TZ="${WINDOW_TZ:-America/New_York}"
+# US Eastern as a POSIX TZ rule, because the image has no timezone database.
+WINDOW_TZ="${WINDOW_TZ:-EST5EDT,M3.2.0,M11.1.0}"
 WINDOW_START="${WINDOW_START:-3}"  # local hour, inclusive
 WINDOW_END="${WINDOW_END:-6}"      # local hour, exclusive: no new pull starts after this
 PULL_TIMEOUT="${PULL_TIMEOUT:-900}"
@@ -59,45 +60,53 @@ images_in_yaml() {
     ( (.image? | strings),
       ( (.repository? | strings) as $r
         | (.tag? | select(. != null) | tostring) as $t
-        | (if (.registry? | type) == "string" then .registry + "/" else "" end) + $r + ":" + $t ),
+        | ((.registry? | strings | select(length > 0) | . + "/") // "") + $r + ":" + $t ),
       ( .args? | arrays[] | strings
-        | capture("=(?<r>[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+:[A-Za-z0-9._-]+)$")? | .r ) )' 2>/dev/null |
+        | capture("=(?<r>[A-Za-z0-9._-]+/[A-Za-z0-9._/-]+:[A-Za-z0-9._-]+(@sha256:[a-f0-9]{64})?)$")? | .r ) )' 2>/dev/null |
     grep -E "$IMAGE_RE" | grep -E ':[A-Za-z0-9_]|@sha256:' | sort -u
 }
 
 # --- Cluster inventory ---------------------------------------------------------------------
 
-# "node<TAB>image" for every container and init container currently scheduled.
+# "node<TAB>image" for every image a running pod has actually pulled. Pull pods don't count:
+# one that timed out names an image that never arrived.
 load_running_images() {
   kubectl get pods -A -o json | jq -r '
-    .items[] | select(.spec.nodeName != null)
-    | .spec.nodeName as $n | (.spec.containers + (.spec.initContainers // []))[] | "\($n)\t\(.image)"' |
+    .items[]
+    | select(.status.phase == "Running" and .metadata.labels["app.kubernetes.io/name"] != "prepull")
+    | .spec.nodeName as $n
+    | [ (.status.containerStatuses // []) + (.status.initContainerStatuses // []) | .[]
+        | select((.imageID // "") != "") | .name ] as $pulled
+    | (.spec.containers + (.spec.initContainers // []))[]
+    | select(.name as $c | $pulled | index($c))
+    | "\($n)\t\(.image)"' |
     sort -u >"$WORK/running.tsv"
 }
 
 load_nodes() {
-  # Ready, schedulable-ish nodes: name<TAB>role(worker|control-plane)<TAB>razlo(0|1)
+  # Ready, uncordoned nodes: name<TAB>role(worker|control-plane)<TAB>razlo(0|1)
   kubectl get nodes -o json | jq -r --arg razlo "${RAZLO_LABEL#*=}" --arg rk "${RAZLO_LABEL%%=*}" '
     .items[]
-    | select(any(.status.conditions[]; .type == "Ready" and .status == "True"))
+    | select(any(.status.conditions[]; .type == "Ready" and .status == "True") and .spec.unschedulable != true)
     | [.metadata.name,
        (if (.metadata.labels | has("node-role.kubernetes.io/control-plane")) then "control-plane" else "worker" end),
        (if .metadata.labels[$rk] == $razlo then "1" else "0" end)] | @tsv' >"$WORK/nodes.tsv"
 }
 
-image_repo() { local r="${1%%@*}"; echo "${r%:*}"; }
+# Repository without tag, digest or Docker Hub prefix.
+image_repo() { sed -E 's/@.*//; s#:[^:/]*$##; s#^docker\.io/##; s#^library/##' <<<"$1"; }
 
 # Nodes that should hold $1: those already running the same repository, else every worker.
 target_nodes() {
-  local ref="$1" repo n
-  repo="$(image_repo "$ref")"
+  local repo n
+  repo="$(image_repo "$1")"
   n="$(awk -F'\t' -v repo="$repo" '
-        { img=$2; sub(/@.*/, "", img); sub(/:[^:\/]*$/, "", img);
-          if (img == repo || img == "docker.io/" repo || img == "docker.io/library/" repo) print $1 }' "$WORK/running.tsv" | sort -u)"
+        { img = $2; sub(/@.*/, "", img); sub(/:[^:\/]*$/, "", img); sub(/^docker\.io\//, "", img); sub(/^library\//, "", img)
+          if (img == repo) print $1 }' "$WORK/running.tsv" | sort -u)"
   if [[ -z "$n" ]]; then
     awk -F'\t' '$2 == "worker" { print $1 }' "$WORK/nodes.tsv"
   else
-    # Keep only Ready nodes.
+    # Keep only Ready, uncordoned nodes.
     grep -Fxf <(cut -f1 "$WORK/nodes.tsv") <<<"$n" || true
   fi
 }
@@ -106,16 +115,19 @@ node_is_razlo() { awk -F'\t' -v n="$1" '$1 == n && $3 == "1" { f = 1 } END { exi
 
 # --- PR analysis ---------------------------------------------------------------------------
 
-helm_repo_url() { # <chart-name> <sourceRef.name> <rev-dir>
-  local f
-  f="$(grep -rlE "^kind: HelmRepository" "$3" --include='*.yaml' 2>/dev/null | xargs -r grep -lE "^  name: $2\$" | head -1)"
-  [[ -n "$f" ]] || return 1
-  yq -r 'select(.kind == "HelmRepository" and .metadata.name == "'"$2"'") | (.spec.type // "default") + " " + .spec.url' "$f" | head -1
+helm_repo_url() { # <sourceRef.name> <rev>: prints "type url"
+  local match out
+  while IFS= read -r match; do
+    out="$(git -C "$WORK/repo" show "$match" 2>/dev/null |
+      NAME="$1" yq -r 'select(.kind == "HelmRepository" and .metadata.name == strenv(NAME)) | (.spec.type // "default") + " " + .spec.url')"
+    [[ -n "$out" ]] && { head -1 <<<"$out"; return 0; }
+  done < <(git -C "$WORK/repo" grep -lE '^kind: HelmRepository' "$2" -- '*.yaml' '*.yml')
+  return 1
 }
 
-# Prints the images a chart version ships. $1 = HelmRelease file, $2 = revision, $3 = checkout dir for repo lookup.
+# Prints the images a release ships. $1 = HelmRelease file, $2 = revision, $3 = revision to look repos up in.
 render_chart_images() {
-  local file="$1" rev="$2" tree="$3" doc chart version src url type tmp
+  local file="$1" rev="$2" head="$3" doc chart version src url type tmp
   tmp="$(mktemp -d "$TMPDIR/render.XXXXXX")"
   git -C "$WORK/repo" show "$rev:$file" >"$tmp/file.yaml" 2>/dev/null || { rm -rf "$tmp"; return 0; }
   yq -o=json -I=0 '. | select(.kind == "HelmRelease" and .spec.chart != null)' "$tmp/file.yaml" 2>/dev/null |
@@ -124,7 +136,7 @@ render_chart_images() {
       version="$(jq -r '.spec.chart.spec.version' <<<"$doc")"
       src="$(jq -r '.spec.chart.spec.sourceRef.name' <<<"$doc")"
       jq '.spec.values // {}' <<<"$doc" >"$tmp/values.json"
-      if ! url="$(helm_repo_url "$chart" "$src" "$tree")"; then
+      if ! url="$(helm_repo_url "$src" "$head")"; then
         log "WARN no HelmRepository '$src' found for chart $chart"
         echo "__ERROR__"
         continue
@@ -147,33 +159,31 @@ render_chart_images() {
   rm -rf "$tmp"
 }
 
-chart_versions() { # <file> <rev>: "chart version" per HelmRelease
+helm_releases() { # <file> <rev>: chart and values of each HelmRelease
   git -C "$WORK/repo" show "$2:$1" 2>/dev/null |
-    yq -r 'select(.kind == "HelmRelease" and .spec.chart != null) | .spec.chart.spec.chart + " " + .spec.chart.spec.version' 2>/dev/null || true
+    yq -o=json -I=0 'select(.kind == "HelmRelease" and .spec.chart != null) | [.spec.chart, .spec.values]' 2>/dev/null || true
 }
 
 # Writes the new image refs of PR $1 (head $2, base $3) to $WORK/prs/$1.refs, or $WORK/prs/$1.error.
 analyse_pr() {
   local pr="$1" head="$2" base="$3" out="$WORK/prs/$1" file
   : >"$out.refs.raw"; rm -f "$out.error"
-  git -C "$WORK/repo" worktree remove --force "$WORK/tree-$pr" 2>/dev/null || true
-  git -C "$WORK/repo" worktree add --detach "$WORK/tree-$pr" "$head" >/dev/null 2>&1 || { echo "checkout failed" >"$out.error"; return; }
   while IFS= read -r file; do
     [[ "$file" =~ \.ya?ml$ ]] || continue
     comm -13 \
       <(git -C "$WORK/repo" show "$base:$file" 2>/dev/null | images_in_yaml) \
       <(git -C "$WORK/repo" show "$head:$file" 2>/dev/null | images_in_yaml) >>"$out.refs.raw"
-    if ! diff -q <(chart_versions "$file" "$base") <(chart_versions "$file" "$head") >/dev/null; then
-      log "PR #$pr: chart version changed in $file, rendering"
+    # Values count too: a tag-only override changes images without changing the chart version.
+    if [[ "$(helm_releases "$file" "$base")" != "$(helm_releases "$file" "$head")" ]]; then
+      log "PR #$pr: HelmRelease changed in $file, rendering"
       local newimgs oldimgs
-      newimgs="$(render_chart_images "$file" "$head" "$WORK/tree-$pr")"
-      oldimgs="$(render_chart_images "$file" "$base" "$WORK/tree-$pr")"
+      newimgs="$(render_chart_images "$file" "$head" "$head")"
+      oldimgs="$(render_chart_images "$file" "$base" "$head")"
       if grep -q '^__ERROR__$' <<<"$newimgs"; then echo "chart render failed for $file" >"$out.error"; continue; fi
       comm -13 <(grep -v '^__ERROR__$' <<<"$oldimgs" | sort -u) <(sort -u <<<"$newimgs") >>"$out.refs.raw"
     fi
   done < <(git -C "$WORK/repo" diff --name-only "$base" "$head")
   sort -u "$out.refs.raw" | grep -E "$IMAGE_RE" >"$out.refs" || : >"$out.refs"
-  git -C "$WORK/repo" worktree remove --force "$WORK/tree-$pr" 2>/dev/null || true
 }
 
 # --- Pulling -------------------------------------------------------------------------------
@@ -198,12 +208,11 @@ pull_on_node() {
   PULL_CACHED=0
   name="$(pod_name "$node" "$ref")"
   kubectl -n "$NAMESPACE" delete pod "$name" --ignore-not-found --wait=true >/dev/null 2>&1
-  jq -n --arg name "$name" --arg node "$node" --arg ref "$ref" --argjson dl "$((PULL_TIMEOUT + 120))" '{
+  jq -n --arg name "$name" --arg node "$node" --arg ref "$ref" '{
       apiVersion: "v1", kind: "Pod",
       metadata: {name: $name, labels: {"app.kubernetes.io/name": "prepull"}, annotations: {"prepull/image": $ref}},
       spec: {
         nodeName: $node, restartPolicy: "Never", automountServiceAccountToken: false,
-        activeDeadlineSeconds: $dl,
         securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, seccompProfile: {type: "RuntimeDefault"}},
         containers: [{
           name: "pull", image: $ref, imagePullPolicy: "IfNotPresent", command: ["/prepull-never-exists"],
@@ -217,14 +226,16 @@ pull_on_node() {
     uid="$(jq -r '.metadata.uid' <<<"$state")"
     state="$(jq -r '
       (.status.containerStatuses[0].state // {}) as $s
-      | if $s.waiting then ($s.waiting.reason // "Pending") + "|" + ($s.waiting.message // "")
+      | if .status.phase == "Failed" and ((.status.containerStatuses // []) | length) == 0
+        then "Rejected|" + (.status.reason // "") + " " + (.status.message // "")
+        elif $s.waiting then ($s.waiting.reason // "Pending") + "|" + ($s.waiting.message // "")
         elif $s.running or $s.terminated then "pulled"
         else "Pending" end' <<<"$state")"
     case "$state" in
       pulled | CreateContainer* | RunContainerError*)
         was_cached "$uid" && PULL_CACHED=1
         kubectl -n "$NAMESPACE" delete pod "$name" --wait=false >/dev/null 2>&1; PULL_OUT=ok; return ;;
-      ErrImagePull* | ImagePullBackOff* | InvalidImageName* | ErrImageNeverPull*)
+      Rejected* | ErrImagePull* | ImagePullBackOff* | InvalidImageName* | ErrImageNeverPull*)
         msg="${state#*|}"
         log "pull of $ref on $node failed: ${msg:0:300}"
         if [[ "$msg" == *429* || "$msg" == *toomanyrequests* ]]; then BLOCKED_REGISTRY["$(registry_of "$ref")"]=1; fi
@@ -299,13 +310,14 @@ reap_old_pods() {
   done < <(kubectl -n "$NAMESPACE" get pods -l "$LABEL_KEY" -o json | jq -r '
     .items[] | [.metadata.name, .spec.nodeName,
       (now - (.metadata.creationTimestamp | fromdateiso8601) | floor),
-      ((.status.containerStatuses[0].state.waiting.reason // "Pending") | test("ContainerCreating|Pending|ErrImagePull|ImagePullBackOff"))] | @tsv')
+      (.metadata.deletionTimestamp == null and .status.phase == "Pending"
+        and ((.status.containerStatuses[0].state.waiting.reason // "") | test("^(CreateContainer|RunContainer)") | not))] | @tsv')
 }
 
 post_status() { # <sha> <description>
   [[ "$DRY_RUN" == 1 || "$SKIP_STATUS" == 1 ]] && { log "not posting green status on $1: $2"; return; }
   jq -n --arg d "${2:0:140}" '{state: "success", context: "prepull", description: $d}' |
-    gh_api -X POST "https://api.github.com/repos/$REPO/statuses/$1" -d @- >/dev/null || log "WARN could not post status on $1"
+    gh_api -X POST "https://api.github.com/repos/$REPO/statuses/$1" -d @- >/dev/null || { log "WARN could not post status on $1"; return 1; }
 }
 
 # --- Main ----------------------------------------------------------------------------------
@@ -332,7 +344,7 @@ main() {
 
   log "cloning $REPO"
   git -c "http.extraHeader=Authorization: Basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')" \
-    clone --quiet --filter=blob:none --no-checkout "https://github.com/$REPO.git" "$WORK/repo" || { log "clone failed"; return 1; }
+    clone --quiet --no-checkout "https://github.com/$REPO.git" "$WORK/repo" || { log "clone failed"; return 1; }
   git -C "$WORK/repo" config http.extraHeader "Authorization: Basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')"
 
   local prs
@@ -343,11 +355,11 @@ main() {
   local pr sha base todo=()
   while IFS=$'\t' read -r pr sha; do
     [[ -n "$pr" ]] || continue
-    if gh_api "https://api.github.com/repos/$REPO/commits/$sha/statuses?per_page=100" |
-        jq -e 'any(.[]; .context == "prepull" and .state == "success")' >/dev/null; then
+    if gh_api "https://api.github.com/repos/$REPO/commits/$sha/status?per_page=100" |
+        jq -e 'any(.statuses[]; .context == "prepull" and .state == "success")' >/dev/null; then
       log "PR #$pr: already green"; continue
     fi
-    git -C "$WORK/repo" fetch --quiet origin "refs/pull/$pr/head" "main" 2>/dev/null || { log "PR #$pr: fetch failed"; continue; }
+    git -C "$WORK/repo" fetch --quiet origin "refs/pull/$pr/head" "+main:refs/remotes/origin/main" 2>/dev/null || { log "PR #$pr: fetch failed"; continue; }
     base="$(git -C "$WORK/repo" merge-base origin/main "$sha" 2>/dev/null)" || { log "PR #$pr: no merge base"; continue; }
     analyse_pr "$pr" "$sha" "$base"
     if [[ -f "$WORK/prs/$pr.error" ]]; then log "PR #$pr: analysis failed: $(cat "$WORK/prs/$pr.error")"; continue; fi
@@ -389,9 +401,9 @@ main() {
     done <"$WORK/prs/$pr.refs"
     [[ -s "$WORK/prs/$pr.refs" && $count -eq 0 ]] && { done_all=0; log "PR #$pr: no node to pull to"; }
     if ((done_all)); then
-      if ((count == 0)); then post_status "$(cat "$WORK/prs/$pr.sha")" "nothing to pre-pull"
-      else post_status "$(cat "$WORK/prs/$pr.sha")" "$count image(s) present on their nodes"; fi
-      log "PR #$pr: green"
+      local msg="nothing to pre-pull"
+      ((count > 0)) && msg="$count image/node pair(s) present"
+      post_status "$(cat "$WORK/prs/$pr.sha")" "$msg" && log "PR #$pr: green"
     else
       log "PR #$pr: left without a status, retrying next run"
     fi
