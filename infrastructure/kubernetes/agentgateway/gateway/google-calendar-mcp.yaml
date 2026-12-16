@@ -1,0 +1,51 @@
+# Google's hosted Calendar MCP server, served at /google-calendar/mcp.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: google-calendar-mcp
+  namespace: agents
+spec:
+  mcp:
+    targets:
+      - name: google-calendar
+        static:
+          host: calendarmcp.googleapis.com
+          port: 443
+          path: /mcp/v1
+          protocol: StreamableHTTP
+  policies:
+    tls: {}
+    # The proxy refreshes and sends the Google token. Its OAuth scopes are read-only, so Google refuses writes.
+    auth:
+      gcp:
+        type: AccessToken
+        secretRef:
+          name: google-calendar-mcp-credentials
+    # Only these tools are callable or listed, and only for keys with this metadata.
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - >-
+              apiKey.google_calendar == "reader" && mcp.tool.name in [
+                "list_calendars", "list_events", "get_event", "search_events", "suggest_time"
+              ]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: google-calendar-mcp
+  namespace: agents
+spec:
+  parentRefs:
+    - name: agent-gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /google-calendar/mcp
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: google-calendar-mcp

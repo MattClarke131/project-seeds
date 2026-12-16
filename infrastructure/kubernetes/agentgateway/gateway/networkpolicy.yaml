@@ -33,6 +33,10 @@ spec:
         - ports:
             - port: "53"
               protocol: ANY
+          # Lets Cilium learn the addresses behind toFQDNs.
+          rules:
+            dns:
+              - matchPattern: "*"
     # xDS config from the controller.
     - toEndpoints:
         - matchLabels:
@@ -65,4 +69,12 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    # Google Calendar's MCP server and Google's token endpoint.
+    - toFQDNs:
+        - matchName: calendarmcp.googleapis.com
+        - matchName: oauth2.googleapis.com
+      toPorts:
+        - ports:
+            - port: "443"
               protocol: TCP
