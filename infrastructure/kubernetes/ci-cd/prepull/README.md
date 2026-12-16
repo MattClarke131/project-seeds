@@ -5,7 +5,7 @@ Pre-pulls images for open Renovate PRs so `Recreate` and StatefulSet rollouts do
 ## Layout
 - `prepull.sh`: the job. Kustomize turns it into the `prepull-script` ConfigMap.
 - `cronjob.yaml`: runs it every 10 minutes from 3am to 6am Eastern.
-- `rbac.yaml`: `prepull` ServiceAccount. It creates and deletes pods in `ci-cd`, and lists nodes and pods cluster-wide.
+- `rbac.yaml`: `prepull` ServiceAccount. It creates and deletes pods and reads events in `ci-cd`, and lists nodes and pods cluster-wide.
 
 ## GitHub token
 The CronJob reads `prepull-github-token` (key `token`). Create it by hand, never in git. Use a **fine-grained** token for this repository only, with:

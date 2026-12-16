@@ -181,6 +181,12 @@ analyse_pr() {
 declare -A PULL_RESULT BLOCKED_NODE BLOCKED_REGISTRY
 RAZLO_PULLS=0
 
+# True when the kubelet reported that pod $1 (a UID) found its image on the node already.
+was_cached() {
+  kubectl -n "$NAMESPACE" get events --field-selector "involvedObject.uid=$1,reason=Pulled" -o json 2>/dev/null |
+    jq -e 'any(.items[]; .message | test("already present"))' >/dev/null
+}
+
 pod_name() { echo "prepull-$(printf '%s %s' "$1" "$2" | sha1sum | cut -c1-12)"; }
 
 registry_of() { local first="${1%%/*}"; if [[ "$1" == */* && "$first" == *[.:]* ]]; then echo "$first"; else echo "docker.io"; fi; }
@@ -188,7 +194,8 @@ registry_of() { local first="${1%%/*}"; if [[ "$1" == */* && "$first" == *[.:]* 
 # Sets PULL_OUT to ok, fail or timeout. The pod's command never exists, so the container never starts the
 # app: the kubelet pulls the image, then the container fails to run, which is all we need.
 pull_on_node() {
-  local node="$1" ref="$2" name state t=0 msg
+  local node="$1" ref="$2" name state uid t=0 msg
+  PULL_CACHED=0
   name="$(pod_name "$node" "$ref")"
   kubectl -n "$NAMESPACE" delete pod "$name" --ignore-not-found --wait=true >/dev/null 2>&1
   jq -n --arg name "$name" --arg node "$node" --arg ref "$ref" --argjson dl "$((PULL_TIMEOUT + 120))" '{
@@ -207,13 +214,16 @@ pull_on_node() {
   while ((t < PULL_TIMEOUT)); do
     sleep 5; t=$((t + 5))
     state="$(kubectl -n "$NAMESPACE" get pod "$name" -o json 2>/dev/null)" || { log "pull pod $name vanished"; PULL_OUT=fail; return; }
+    uid="$(jq -r '.metadata.uid' <<<"$state")"
     state="$(jq -r '
       (.status.containerStatuses[0].state // {}) as $s
       | if $s.waiting then ($s.waiting.reason // "Pending") + "|" + ($s.waiting.message // "")
         elif $s.running or $s.terminated then "pulled"
         else "Pending" end' <<<"$state")"
     case "$state" in
-      pulled | CreateContainer* | RunContainerError*) kubectl -n "$NAMESPACE" delete pod "$name" --wait=false >/dev/null 2>&1; PULL_OUT=ok; return ;;
+      pulled | CreateContainer* | RunContainerError*)
+        was_cached "$uid" && PULL_CACHED=1
+        kubectl -n "$NAMESPACE" delete pod "$name" --wait=false >/dev/null 2>&1; PULL_OUT=ok; return ;;
       ErrImagePull* | ImagePullBackOff* | InvalidImageName* | ErrImageNeverPull*)
         msg="${state#*|}"
         log "pull of $ref on $node failed: ${msg:0:300}"
@@ -272,6 +282,8 @@ ensure_image() {
     timeout) BLOCKED_NODE[$node]=1; log "pull of $ref on $node timed out, leaving $node alone this run"; PULL_RESULT[$key]="pull timed out" ;;
     *) PULL_RESULT[$key]="pull failed" ;;
   esac
+  # An image already on the node cost no disk I/O. Counting it would let re-checks use up the cap every run.
+  [[ "$res" == ok && "$PULL_CACHED" == 1 ]] && return
   if ((razlo)); then RAZLO_PULLS=$((RAZLO_PULLS + 1)); sleep "$RAZLO_PAUSE"; else sleep "$PULL_PAUSE"; fi
 }
 

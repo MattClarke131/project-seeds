@@ -28,7 +28,7 @@ A PR whose pulls are not all done gets no status, and the next run retries. Reno
 - Non-razlo nodes are pulled first. razlo comes last.
 - Before each razlo pull, the job reads the host's I/O stall rate from Prometheus. At 30% or more it waits 60 seconds and rechecks, up to 5 tries, then skips razlo for the run. If Prometheus is unreachable, it skips razlo.
 - Pulls run one at a time, with a 45 second pause after each razlo pull.
-- A run pulls at most 4 images onto razlo. Later runs continue.
+- A run pulls at most 4 images onto razlo. Later runs continue. Images already on the node do not count.
 - Any node whose pull times out (15 minutes), or that still has a pull pod from an earlier run, gets no more pulls that run.
 - Any node above 70% disk use on `/var` gets no pulls.
 - A registry 429 stops further pulls from that registry for the run.
