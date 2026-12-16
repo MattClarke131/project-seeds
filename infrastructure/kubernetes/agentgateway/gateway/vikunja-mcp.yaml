@@ -1,0 +1,38 @@
+# Vikunja's built-in MCP server, served at /vikunja/mcp.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: vikunja-mcp
+  namespace: agents
+spec:
+  mcp:
+    targets:
+      - name: vikunja
+        static:
+          host: vikunja.vikunja.svc.cluster.local
+          port: 3456
+          path: /api/v2/mcp
+          protocol: StreamableHTTP
+  # The proxy sends the Vikunja API token, so clients never hold it. The token's permissions limit the tools.
+  policies:
+    auth:
+      secretRef:
+        name: vikunja-mcp-token
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: vikunja-mcp
+  namespace: agents
+spec:
+  parentRefs:
+    - name: agent-gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /vikunja/mcp
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: vikunja-mcp

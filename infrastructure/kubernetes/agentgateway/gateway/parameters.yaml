@@ -1,0 +1,26 @@
+# Proxy overrides, merged into the Deployment and Service the controller generates.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayParameters
+metadata:
+  name: agent-gateway
+  namespace: agents
+spec:
+  # The default is LoadBalancer, which would take a LAN IP.
+  service:
+    spec:
+      type: ClusterIP
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 512Mi
+  # seccomp is required by the namespace's `restricted` Pod Security.
+  deployment:
+    spec:
+      template:
+        spec:
+          securityContext:
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault

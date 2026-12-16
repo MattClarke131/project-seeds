@@ -1,0 +1,14 @@
+# Flux-managed. See clusters/eye-of-michael/flux-system/agentgateway.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - parameters.yaml
+  - gateway.yaml
+  - authentication.yaml
+  - grafana-mcp.yaml
+  - vikunja-mcp.yaml
+  - jellyfin-mcp.yaml
+  - listenerset-tailnet.yaml
+  - httproute-tailnet.yaml
+  - securitypolicy-tailnet.yaml
+  - networkpolicy.yaml

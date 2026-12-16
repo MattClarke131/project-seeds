@@ -5,6 +5,7 @@ resources:
   - configmap-ruleset.yaml
   - deployment.yaml
   - service.yaml
-  - ingress.yaml
+  - listenerset.yaml
+  - httproute.yaml
   - flaresolverr-deployment.yaml
   - flaresolverr-service.yaml

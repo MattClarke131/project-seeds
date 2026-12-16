@@ -16,8 +16,13 @@ resources:
   - dashboards/kubernetes-overview.yaml
   - dashboards/live-logs.yaml
   - dashboards/proxmox-overview.yaml
+  - dashboards/torrents.yaml
   - dashboards/truenas-overview.yaml
+  - envoy-gateway/podmonitors.yaml
   - flux-monitoring/podmonitor.yaml
+  - grafana-mcp/deployment.yaml
+  - grafana-mcp/service.yaml
+  - grafana-mcp/ciliumnetworkpolicy.yaml
   - graphite-exporter/deployment.yaml
   - graphite-exporter/servicemonitor.yaml
   - kube-prometheus-stack/cnpg-podmonitor.yaml
@@ -27,15 +32,24 @@ resources:
   - kube-prometheus-stack/postgres-secret.yaml
   - kube-prometheus-stack/helmrepository.yaml
   - kube-prometheus-stack/helmrelease.yaml
+  - kube-prometheus-stack/listenerset-grafana.yaml
+  - kube-prometheus-stack/httproute-grafana.yaml
+  - kube-prometheus-stack/listenerset-prometheus.yaml
+  - kube-prometheus-stack/httproute-prometheus.yaml
   - metrics-server/helmrepository.yaml
   - metrics-server/helmrelease.yaml
   - promtail/helmrepository.yaml
   - promtail/helmrelease.yaml
+  - loki/helmrepository.yaml
   - loki/helmrelease.yaml
   - json-exporter/helmrelease.yaml
   - ntfy-alertmanager/configmap.yaml
   - ntfy-alertmanager/deployment.yaml
   - ntfy/deployment.yaml
-  - ntfy/ingress.yaml
+  - ntfy/listenerset.yaml
+  - ntfy/httproute.yaml
+  - services/autobrr-servicemonitor.yaml
+  - services/exportarr-servicemonitor.yaml
   - services/jellyfin-servicemonitor.yaml
+  - services/qbittorrent-exporter-servicemonitor.yaml
   - headlamp

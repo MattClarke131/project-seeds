@@ -13,23 +13,37 @@ spec:
   jobTemplate:
     spec:
       activeDeadlineSeconds: 1800  # kill a hung run so Forbid doesn't skip every later run
+      backoffLimit: 3  # retries for passing GitHub or registry errors, such as lscr.io 429s
       template:
         spec:
           restartPolicy: Never
           securityContext:
             runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
+            # The image's own user. Flux PRs need it to install the flux CLI into /opt/containerbase.
+            runAsUser: 12021
+            runAsGroup: 0
             seccompProfile:
               type: RuntimeDefault
           containers:
             - name: renovate
-              image: renovate/renovate:44.96.2
+              image: renovate/renovate:44.264.1
+              # Renovate exits 0 even when it rejects renovate.json, so fail the Job unless the run reports "done".
+              # "args" keeps the image's entrypoint, which sets up the tool installer.
+              args:
+                - bash
+                - -c
+                - |
+                  set -eo pipefail
+                  renovate | tee /tmp/renovate.log
+                  grep -qE '^ +"result": "done",?$' /tmp/renovate.log
               env:
                 - name: RENOVATE_PLATFORM
                   value: "github"
                 - name: RENOVATE_REPOSITORIES
                   value: '["MattClarke131/project-seeds"]'
+                # Commit as the PAT's owner; the default address belongs to a Mend-owned GitHub user.
+                - name: RENOVATE_GIT_AUTHOR
+                  value: "Renovate <4278212+MattClarke131@users.noreply.github.com>"
                 - name: RENOVATE_TOKEN
                   valueFrom:
                     secretKeyRef:

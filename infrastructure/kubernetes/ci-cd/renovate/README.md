@@ -3,8 +3,8 @@
 Self-hosted [Renovate](https://docs.renovatebot.com/) instance, run as a Kubernetes
 `CronJob` rather than the hosted GitHub App, so nothing external gets installed
 on the repo. Scans this repo's `main` branch on a schedule and opens PRs for
-outdated container image tags, Helm chart versions, Terraform provider
-versions, and `hermes`'s npm dependencies.
+outdated container image tags, Helm chart versions, and Terraform provider
+versions.
 
 Repo-level behavior (grouping, scheduling, dashboard) is configured in
 [`renovate.json`](../../../../renovate.json) at the repo root - that's what
@@ -16,6 +16,18 @@ cluster-side pieces that run the bot itself.
   Renovate doesn't need host access, unlike most other namespaces in this repo)
 - `cronjob.yaml` - runs `renovate/renovate` daily at 6 AM against
   `MattClarke131/project-seeds`
+
+## Config check
+
+`.github/workflows/renovate-config.yml` runs `renovate-config-validator` on a PR
+that changes `renovate.json`, `cronjob.yaml` or the workflow. It uses the
+CronJob's image tag, so config and Renovate version are checked together.
+
+## Failure alert
+
+The Job fails unless Renovate reports `"result": "done"`. The
+`RenovateNotSucceeding` rule sends a critical ntfy alert after 26 hours without
+a successful run.
 
 ## Apply
 
