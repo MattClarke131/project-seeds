@@ -405,6 +405,8 @@ def main():
             board.nodes[name].update(state="done", took=load_json(NODE_TIMES).get(name))
         elif not args.nodes or name in args.nodes:
             todo.append((name, ip, image))
+    # Every node still waiting, including those beyond this run's --limit or --nodes.
+    waiting = [n for n, _, _ in nodes if board.nodes[n]["state"] != "done"]
     todo = todo[:args.limit]
 
     if args.check:
@@ -416,7 +418,7 @@ def main():
 
     held = []
     if args.cordon:
-        held = [f"k8s-{n}" for n, _, _ in todo
+        held = [f"k8s-{n}" for n in waiting
                 if n.startswith(args.cordon + "-") and n not in CP_IPS and not cordoned(f"k8s-{n}")]
     STOP.unlink(missing_ok=True)
     threading.Thread(target=board.ticker, daemon=True).start()
