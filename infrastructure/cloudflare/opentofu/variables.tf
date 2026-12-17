@@ -28,6 +28,7 @@ variable "gateway_hostnames" {
   default = [
     "13ft",
     "agents",
+    "anki",
     "audiobooks",
     "autobrr",
     "bazarr",

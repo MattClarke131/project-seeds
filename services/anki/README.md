@@ -1,0 +1,36 @@
+# Anki sync server
+
+Syncs Anki desktop, AnkiDroid and AnkiMobile at https://anki.labmatt.com/. There is no web review.
+
+- **Exposure:** LAN and tailnet only, through the internal Gateway. There is no Pangolin blueprint.
+- **Image:** built from `images/anki-sync-server` and published to GHCR by GitHub Actions.
+- **State:** the `anki-data` PVC. Nothing backs it up yet, but every synced device holds a copy.
+
+## Secret
+
+Live-only. The value is `name:password`. Use a password you use nowhere else.
+
+```sh
+kubectl create namespace anki --dry-run=client -o yaml | kubectl apply -f -
+read -rs "PW?Sync password: "; echo
+printf 'alice:%s' "$PW" | kubectl create secret generic anki-sync-secret \
+  --namespace anki --from-file=user1=/dev/stdin
+unset PW
+```
+
+## Client setup
+
+Export a backup of your collection first: the first sync may replace one side with the other.
+
+- **Desktop:** Preferences, Syncing, self-hosted sync server.
+- **AnkiDroid:** Settings, Sync, Custom sync server.
+- **AnkiMobile:** Settings, Syncing, custom server.
+
+Set the URL to `https://anki.labmatt.com/`, then log in with the name and password above.
+
+## Upgrades
+
+1. Merge Renovate's PR that bumps `ANKI_VERSION`. Actions publishes the new image.
+2. Merge Renovate's follow-up PR that bumps the image in `deployment.yaml`.
+
+Clients much newer than the server may fail to sync.
