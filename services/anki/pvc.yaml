@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: anki-data
+  namespace: anki
+spec:
+  accessModes:
+    - ReadWriteOncePod
+  storageClassName: truenas-iscsi
+  resources:
+    requests:
+      storage: 5Gi

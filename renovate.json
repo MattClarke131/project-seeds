@@ -96,6 +96,15 @@
       "depNameTemplate": "juanfont/headscale",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.*)$"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the Anki release the sync server image compiles.",
+      "managerFilePatterns": ["/^images/anki-sync-server/Dockerfile$/"],
+      "matchStrings": ["ARG ANKI_VERSION=(?<currentValue>[0-9.]+)"],
+      "depNameTemplate": "ankitects/anki",
+      "datasourceTemplate": "github-releases",
+      "versioningTemplate": "loose"
     }
   ],
   "hostRules": [
@@ -107,6 +116,11 @@
     }
   ],
   "packageRules": [
+    {
+      "description": "Our own image reuses its version tag on base image rebuilds, so pin the digest.",
+      "matchPackageNames": ["ghcr.io/mattclarke131/anki-sync-server"],
+      "pinDigests": true
+    },
     {
       "description": "Default docker versioning treats linuxserver's -lsNNN build suffix as a compatibility tag, so no newer tag ever matches (#196). Parse it as a revision instead. Covers 3- and 4-part app versions plus qbittorrent's -rN and _vX.Y.Z (libtorrent) infixes.",
       "matchDatasources": ["docker"],
