@@ -8,14 +8,15 @@ Syncs Anki desktop, AnkiDroid and AnkiMobile at https://anki.labmatt.com/. There
 
 ## Secret
 
-Live-only. The value is `name:password`. Use a password you use nowhere else.
+Live-only. The value is `name:password`. These commands are for zsh. Use a password you use nowhere else.
 
 ```sh
 kubectl create namespace anki --dry-run=client -o yaml | kubectl apply -f -
+read -r "NAME?Sync username: "
 read -rs "PW?Sync password: "; echo
-printf 'alice:%s' "$PW" | kubectl create secret generic anki-sync-secret \
+printf '%s:%s' "$NAME" "$PW" | kubectl create secret generic anki-sync-secret \
   --namespace anki --from-file=user1=/dev/stdin
-unset PW
+unset NAME PW
 ```
 
 ## Client setup
