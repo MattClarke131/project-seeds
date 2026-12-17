@@ -6,7 +6,7 @@ data "cloudflare_zone" "labmatt" {
 
 resource "cloudflare_dns_record" "wildcard" {
   zone_id = data.cloudflare_zone.labmatt.zone_id
-  name    = "*"
+  name    = "*.${var.zone_name}"
   type    = "A"
   content = var.ingress_ip
   proxied = false
@@ -17,7 +17,7 @@ resource "cloudflare_dns_record" "record" {
   for_each = local.dns_records
 
   zone_id = data.cloudflare_zone.labmatt.zone_id
-  name    = each.key
+  name    = "${each.key}.${var.zone_name}"
   type    = "A"
   content = each.value
   proxied = false
