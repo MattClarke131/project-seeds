@@ -8,6 +8,7 @@ resources:
   - grafana-mcp.yaml
   - vikunja-mcp.yaml
   - jellyfin-mcp.yaml
+  - anki-mcp.yaml
   - listenerset-tailnet.yaml
   - httproute-tailnet.yaml
   - securitypolicy-tailnet.yaml

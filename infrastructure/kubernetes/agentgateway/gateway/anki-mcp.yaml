@@ -1,0 +1,45 @@
+# anki-mcp (services/anki/anki-mcp), served at /anki/mcp.
+apiVersion: agentgateway.dev/v1alpha1
+kind: AgentgatewayBackend
+metadata:
+  name: anki-mcp
+  namespace: agents
+spec:
+  mcp:
+    targets:
+      - name: anki
+        static:
+          host: anki-mcp.anki.svc.cluster.local
+          port: 8080
+          path: /mcp
+          protocol: StreamableHTTP
+  policies:
+    # Only these tools are callable or listed, and only for keys with this metadata.
+    # images/anki-mcp/tests/test_tools.py checks this list against the server's tools.
+    mcp:
+      authorization:
+        action: Allow
+        policy:
+          matchExpressions:
+            - >-
+              apiKey.anki == "reader" && mcp.tool.name in [
+                "list_decks"
+              ]
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: anki-mcp
+  namespace: agents
+spec:
+  parentRefs:
+    - name: agent-gateway
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /anki/mcp
+      backendRefs:
+        - group: agentgateway.dev
+          kind: AgentgatewayBackend
+          name: anki-mcp
