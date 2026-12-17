@@ -1,0 +1,28 @@
+[project]
+name = "anki-mcp"
+version = "0.1.0"
+description = "MCP server for an Anki collection on a self-hosted sync server"
+requires-python = ">=3.14,<3.15"
+# anki tracks the sync server's ANKI_VERSION in images/anki-sync-server/Dockerfile.
+dependencies = [
+    "anki==26.11",
+    "mcp==2.3.0",
+    "pydantic==2.14.4",
+    "uvicorn==0.58.0",
+]
+
+[project.scripts]
+anki-mcp = "anki_mcp.server:main"
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pyyaml==6.0.5",
+]
+
+[build-system]
+requires = ["uv_build>=0.10,<0.14"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
