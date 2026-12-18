@@ -4,7 +4,8 @@
 Changes nothing. It watches the cluster and infers each node's phase from
 what it sees, so the upgrade itself can be run by hand or by another tool.
 
-Usage: scripts/talos-status.py [--target v1.14.6] [--hold NODE ...] [--log FILE] [--once]
+Usage: scripts/talos-status.py [--target v1.14.6] [--interval SECONDS] [--hold NODE ...] [--log FILE] [--once]
+  --interval  seconds between redraws (default: DEFAULT_INTERVAL)
   --target  version being upgraded to (default: from `tofu console`)
   --hold    nodes cordoned on purpose, so cordon alone does not mean draining
   --log     file whose last lines show under the current node (e.g. a tee'd upgrade)
@@ -16,6 +17,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 TOFU_DIR = REPO / "infrastructure/proxmox/opentofu"
 STATE = REPO / ".local/state/talos-status.json"  # ignored by git
+DEFAULT_INTERVAL = 1  # seconds between redraws
+REFRESH_EVERY = 2  # seconds between kubectl queries, at most
 HOSTS = ["livio", "nicholas", "razlo"]  # Proxmox hosts, in upgrade order
 PHASES = ["drain + install", "reboot", "ready + verify", "pods settling"]
 G, R, B, D = "32", "31", "94", "90"  # green, red, light blue, grey
@@ -41,6 +44,8 @@ def clock(secs):
 def target_version():
     out = subprocess.run(["tofu", "console"], input="local.worker_install_image\n",
                          capture_output=True, text=True, cwd=TOFU_DIR, timeout=120).stdout
+    if not out.strip():
+        sys.exit(f"Could not read the version from tofu in {TOFU_DIR}. Run `tofu init` there, or pass --target.")
     return out.strip().splitlines()[-1].strip('"').rsplit(":", 1)[-1]
 
 
@@ -185,17 +190,21 @@ def render(cl, tr, now, log):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--target")
+    ap.add_argument("--interval", type=float, default=DEFAULT_INTERVAL, help="seconds between redraws")
     ap.add_argument("--hold", nargs="*", default=[])
     ap.add_argument("--log", type=Path)
     ap.add_argument("--once", action="store_true")
     args = ap.parse_args()
+    if args.interval <= 0:
+        sys.exit("--interval must be above 0")
     tr = Tracker(args.target or target_version(), args.hold)
     cl = Cluster()
     if not args.once:
         threading.Thread(target=lambda: [(cl.sample_disks(), time.sleep(10)) for _ in iter(int, 1)], daemon=True).start()
+    query_every = max(1, round(REFRESH_EVERY / args.interval))  # redraws per kubectl query
     tick = 0
     while True:
-        if tick % 2 == 0:
+        if tick % query_every == 0:
             cl.refresh()
             tr.update(cl, time.time())
         log = args.log.read_text().splitlines()[-3:] if args.log and args.log.exists() else []
@@ -204,7 +213,7 @@ def main():
         if args.once:
             return
         tick += 1
-        time.sleep(1)
+        time.sleep(args.interval)
 
 
 if __name__ == "__main__":
