@@ -10,6 +10,7 @@ Step-by-step procedures for operating the cluster and the hosts under it.
 | Tailscale or Headscale is down | [Tailscale/Headscale Down](../tailscale-down.md) |
 | Rebooting or updating TrueNAS | [Before rebooting/updating TrueNAS](../../infrastructure/truenas/README.md#before-rebootingupdating-truenas) |
 | Major version bump on a stateful HelmRelease | [Preflight checklist](preflight-checklist.md), including its ZFS safety snapshots |
+| Upgrading Talos on the nodes | [Upgrade Talos](talos-upgrade.md) |
 | Taking an etcd snapshot on demand | [`snapshot-now.sh`](../../infrastructure/kubernetes/etcd-backup/snapshot-now.sh) |
 
 ## Conventions
