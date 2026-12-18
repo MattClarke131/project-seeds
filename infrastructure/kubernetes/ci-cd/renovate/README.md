@@ -14,7 +14,7 @@ cluster-side pieces that run the bot itself.
 ## Layout
 - `../namespace.yaml` - the `ci-cd` namespace (`restricted` pod security -
   Renovate doesn't need host access, unlike most other namespaces in this repo)
-- `cronjob.yaml` - runs `renovate/renovate` daily at 6 AM against
+- `cronjob.yaml` - runs `renovate/renovate` daily at 1 AM Eastern against
   `MattClarke131/project-seeds`
 
 ## Config check
@@ -69,6 +69,5 @@ kubectl create secret generic renovate-github-token \
 
 ## Schedule
 
-Currently daily (`0 6 * * *`) to surface the initial backlog and get a feel
-for PR volume. Worth tightening to weekly once that settles - see
-`cronjob.yaml`.
+Daily at 1 AM Eastern (`0 1 * * *`, `timeZone: America/New_York`). The
+[prepull](../prepull/README.md) CronJob starts its window 2 hours later.

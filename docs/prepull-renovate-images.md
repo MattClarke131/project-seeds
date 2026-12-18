@@ -6,6 +6,7 @@ Issue: #422. Status: phase 1 (real pulling) only.
 - A `Recreate` Deployment or a StatefulSet stops its old pod before the new one starts. The image pull then happens during downtime.
 - razlo's two workers share one SSD. Pulls there stalled disk I/O for about 9 seconds during the kube-prometheus-stack 94.x upgrade (#511).
 - Renovate opens a PR about a day before it can auto-merge, which leaves time to pull ahead.
+- Both CronJobs use US Eastern time: Renovate runs at 1am, and the pre-pull window is 3am to 6am.
 
 ## How it works
 A CronJob (`infrastructure/kubernetes/ci-cd/prepull/`) runs every 10 minutes between 3am and 6am Eastern.
