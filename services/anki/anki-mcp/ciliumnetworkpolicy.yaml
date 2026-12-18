@@ -8,14 +8,9 @@ spec:
   endpointSelector:
     matchLabels:
       app: anki-mcp
-  # Host is for kubelet probes. kubectl port-forward bypasses policy.
+  # Probes run in the container (deployment.yaml), so only the gateway needs a rule.
+  # kubectl port-forward bypasses policy.
   ingress:
-    - fromEntities:
-        - host
-      toPorts:
-        - ports:
-            - port: "8080"
-              protocol: TCP
     - fromEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: agents

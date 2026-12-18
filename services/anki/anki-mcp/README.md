@@ -6,6 +6,7 @@ Lets AI assistants read the Anki collection through agentgateway at `/anki/mcp`.
 - **Sync target:** the throwaway server in [services/anki-test](../../anki-test/README.md). Untested code never syncs real cards.
 - **State:** an `emptyDir` copy of the collection. After a restart, the first tool call downloads it again.
 - **Network policy:** only the agentgateway proxy may connect. The pod reaches only DNS and the test sync server.
+- **Probes:** they run inside the container, so no node process can reach the tools. The server has no login of its own, so this policy is its only gate.
 
 ## Secret
 
