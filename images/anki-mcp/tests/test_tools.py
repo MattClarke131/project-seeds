@@ -10,7 +10,9 @@ from anki_mcp.collection import AnkiStore, SyncFailed
 from anki_mcp.server import build_server
 
 # Every tool the server offers. Adding or removing one means updating this list and the gateway allowlist.
-EXPECTED_TOOLS = {"list_decks", "search_notes", "get_notes", "list_note_types", "list_tags"}
+READ_TOOLS = {"list_decks", "search_notes", "get_notes", "list_note_types", "list_tags"}
+WRITE_TOOLS = {"create_deck", "add_notes"}
+EXPECTED_TOOLS = READ_TOOLS | WRITE_TOOLS
 
 GATEWAY_BACKEND = Path(__file__).parents[3] / "infrastructure/kubernetes/agentgateway/gateway/anki-mcp.yaml"
 
@@ -21,7 +23,7 @@ def no_sync(col):
 
 @pytest.fixture
 def store(tmp_path):
-    store = AnkiStore(tmp_path / "collection.anki2", no_sync)
+    store = AnkiStore(tmp_path / "collection.anki2", no_sync, no_sync)
     yield store
     store.close()
 
@@ -34,11 +36,20 @@ def test_tool_list(store):
     assert tool_names(build_server(store)) == EXPECTED_TOOLS
 
 
-def test_gateway_allowlist_matches_tool_list(store):
+def test_only_read_tools_are_marked_read_only(store):
+    tools = asyncio.run(build_server(store).list_tools())
+    assert {tool.name for tool in tools if tool.annotations.read_only_hint} == READ_TOOLS
+
+
+def test_gateway_allowlist_matches_tool_list():
+    """Reader keys get only the read tools; editor keys get every tool."""
     backend = next(doc for doc in yaml.safe_load_all(GATEWAY_BACKEND.read_text()) if doc["kind"] == "AgentgatewayBackend")
-    [expression] = backend["spec"]["policies"]["mcp"]["authorization"]["policy"]["matchExpressions"]
-    allowlist = set(re.findall(r'"([a-z_]+)"', expression.split(" in ", 1)[1]))
-    assert allowlist == tool_names(build_server(store))
+    allowed = {"reader": set(), "editor": set()}
+    for expression in backend["spec"]["policies"]["mcp"]["authorization"]["policy"]["matchExpressions"]:
+        access, tools = expression.split(" && mcp.tool.name in ")
+        for role in re.findall(r'"([a-z]+)"', access):
+            allowed[role] |= set(re.findall(r'"([a-z_]+)"', tools))
+    assert allowed == {"reader": READ_TOOLS, "editor": EXPECTED_TOOLS}
 
 
 def test_list_decks_returns_ids_and_names(store):
@@ -56,7 +67,7 @@ def test_list_decks_reports_sync_failure(tmp_path):
     def fail(col):
         raise SyncFailed("The sync server rejected the key in ANKI_SYNC_HKEY.")
 
-    store = AnkiStore(tmp_path / "collection.anki2", fail)
+    store = AnkiStore(tmp_path / "collection.anki2", fail, no_sync)
     try:
         with pytest.raises(ToolError, match="rejected the key"):
             asyncio.run(build_server(store).call_tool("list_decks", {}))
@@ -114,3 +125,76 @@ def test_get_notes_names_a_missing_id(store):
 def test_get_notes_limits_ids(store):
     with pytest.raises(ToolError):
         call(store, "get_notes", ids=list(range(1, 102)))
+
+
+def test_create_deck_creates_parents_and_is_idempotent(store):
+    deck = call(store, "create_deck", name="Spanish::Verbs")
+    assert (deck["name"], deck["created"]) == ("Spanish::Verbs", True)
+    # Anki matches deck names without case.
+    assert call(store, "create_deck", name="spanish::verbs") == deck | {"created": False}
+    assert [d["name"] for d in call(store, "list_decks")["decks"]] == ["Spanish", "Spanish::Verbs"]
+
+
+@pytest.mark.parametrize("name", ["", "  ", "Spanish::", "Spanish::::Verbs"])
+def test_create_deck_rejects_blank_levels(store, name):
+    with pytest.raises(ToolError, match="needs a name"):
+        call(store, "create_deck", name=name)
+
+
+def basic(front, back="", **extra):
+    return {"note_type": "Basic", "fields": {"Front": front, "Back": back}, **extra}
+
+
+def test_add_notes_returns_ids_in_order_and_counts_cards(store):
+    deck = call(store, "create_deck", name="Spanish")
+    reversed_note = basic("adiós", "goodbye") | {"note_type": "Basic (and reversed card)"}
+    result = call(store, "add_notes", deck_id=deck["id"], notes=[basic("hola", "hello", tags=["greeting"]), reversed_note])
+    assert result["card_count"] == 3
+    first, second = call(store, "get_notes", ids=result["ids"])["notes"]
+    assert (first["fields"], first["tags"], first["decks"]) == ({"Front": "hola", "Back": "hello"}, ["greeting"], ["Spanish"])
+    assert second["fields"]["Front"] == "adiós"
+
+
+@pytest.mark.parametrize(
+    ("note", "message"),
+    [
+        (basic("hola"), "same Front"),
+        (basic("<b>hola</b>"), "same Front"),
+        (basic(" "), "Front is empty"),
+        (basic("{{c1::hola}}"), "not a cloze note type"),
+        ({"note_type": "Cloze", "fields": {"Text": "hola"}}, "needs a cloze deletion"),
+        ({"note_type": "Nope", "fields": {}}, "No note type named Nope"),
+        ({"note_type": "Basic", "fields": {"Frnt": "hola"}}, "no field Frnt. Its fields: Front, Back"),
+        (basic("new"), "repeats an earlier note"),
+        (basic("other", tags=["two words"]), "pattern"),
+        (basic("other", deck="Spanish"), "Extra inputs"),
+    ],
+)
+def test_add_notes_adds_nothing_if_one_note_is_bad(store, note, message):
+    with store.synced() as col:
+        add_note(col, "Spanish", "hola", "hello")
+        deck_id = col.decks.id_for_name("Spanish")
+    with pytest.raises(ToolError, match=message):
+        call(store, "add_notes", deck_id=deck_id, notes=[basic("new"), note])
+    assert call(store, "search_notes", query="")["total"] == 1
+
+
+def test_add_notes_reports_every_problem(store):
+    deck = call(store, "create_deck", name="Spanish")
+    with pytest.raises(ToolError, match=r"(?s)Note 1: Front is empty.*Note 3: No note type"):
+        call(store, "add_notes", deck_id=deck["id"], notes=[basic(""), basic("hola"), {"note_type": "Nope", "fields": {}}])
+
+
+def test_add_notes_can_allow_duplicates(store):
+    deck = call(store, "create_deck", name="Spanish")
+    result = call(store, "add_notes", deck_id=deck["id"], notes=[basic("hola"), basic("hola")], allow_duplicates=True)
+    assert len(set(result["ids"])) == 2
+
+
+def test_add_notes_needs_a_normal_deck(store):
+    with store.synced() as col:
+        filtered = col.decks.new_filtered("Cram")
+    with pytest.raises(ToolError, match="filtered deck"):
+        call(store, "add_notes", deck_id=filtered, notes=[basic("hola")])
+    with pytest.raises(ToolError, match="No deck with ID 42"):
+        call(store, "add_notes", deck_id=42, notes=[basic("hola")])

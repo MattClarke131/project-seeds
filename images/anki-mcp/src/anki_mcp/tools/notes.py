@@ -1,14 +1,16 @@
 from typing import Annotated
 
-from anki.collection import Collection, StripHtmlMode
+from anki.collection import AddNoteRequest, Collection, StripHtmlMode
 from anki.errors import NotFoundError
 from anki.notes import Note as AnkiNote
+from anki.notes import NoteFieldsCheckResult
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from anki_mcp.collection import AnkiStore
-from anki_mcp.tools.common import READ_ONLY, reading
+from anki_mcp.tools.common import ADDS, READ_ONLY, Tag, changing, reading
+from anki_mcp.tools.decks import check_holds_notes
 
 PREVIEW_CHARS = 120
 NoteIds = Annotated[list[int], Field(min_length=1, max_length=100, description="Note IDs, at most 100")]
@@ -39,6 +41,20 @@ class NoteList(BaseModel):
     notes: list[Note]
 
 
+class NewNote(BaseModel):
+    # Reject a misspelled or misplaced key instead of dropping it.
+    model_config = ConfigDict(extra="forbid")
+
+    note_type: str = Field(description="Note type name, from list_note_types")
+    fields: dict[str, str] = Field(description="Field name to HTML content, so write < as &lt;. Fields left out stay empty.")
+    tags: list[Tag] = []
+
+
+class AddedNotes(BaseModel):
+    ids: list[int] = Field(description="New note IDs, in the order given")
+    card_count: int = Field(description="Cards created. A note can make several.")
+
+
 def get_note(col: Collection, note_id: int) -> AnkiNote:
     try:
         return col.get_note(note_id)
@@ -46,11 +62,63 @@ def get_note(col: Collection, note_id: int) -> AnkiNote:
         raise ToolError(f"No note with ID {note_id}.") from None
 
 
+def plain_text(col: Collection, html: str) -> str:
+    # anki.utils.strip_html needs the desktop app's global backend, so use the collection's.
+    return col._backend.strip_html(text=html, mode=StripHtmlMode.PRESERVE_MEDIA_FILENAMES).strip()
+
+
+def set_fields(note: AnkiNote, fields: dict[str, str]) -> None:
+    unknown = [name for name in fields if name not in note]
+    if unknown:
+        raise ToolError(f"{note.note_type()['name']} has no field {', '.join(unknown)}. Its fields: {', '.join(note.keys())}.")
+    for name, html in fields.items():
+        note[name] = html
+
+
+def check_content(note: AnkiNote, allow_duplicates: bool) -> None:
+    """Refuse what Anki's own editor warns about."""
+    note_type, first_field = note.note_type()["name"], note.keys()[0]
+    state = note.fields_check()
+    if state == NoteFieldsCheckResult.DUPLICATE and not allow_duplicates:
+        raise ToolError(f"Another {note_type} note has the same {first_field}. Set allow_duplicates to allow it.")
+    problem = {
+        NoteFieldsCheckResult.EMPTY: f"{first_field} is empty.",
+        NoteFieldsCheckResult.MISSING_CLOZE: f"{note_type} needs a cloze deletion, such as {{{{c1::Paris}}}}.",
+        NoteFieldsCheckResult.NOTETYPE_NOT_CLOZE: f"It has a cloze deletion, but {note_type} is not a cloze note type.",
+        NoteFieldsCheckResult.FIELD_NOT_CLOZE: "It has a cloze deletion in a field that doesn't support one.",
+    }.get(state)
+    if problem:
+        raise ToolError(problem)
+
+
+def build_notes(col: Collection, new_notes: list[NewNote], allow_duplicates: bool) -> list[AnkiNote]:
+    """Check every note before any is added, and report all the problems at once."""
+    notes, problems, seen = [], [], set()
+    for position, new in enumerate(new_notes, start=1):
+        try:
+            note_type = col.models.by_name(new.note_type)
+            if note_type is None:
+                raise ToolError(f"No note type named {new.note_type}. Use list_note_types to find it.")
+            note = col.new_note(note_type)
+            set_fields(note, new.fields)
+            note.tags = new.tags
+            check_content(note, allow_duplicates)
+            # Anki compares only with notes already in the collection.
+            key = (new.note_type, plain_text(col, note.fields[0]))
+            if key in seen and not allow_duplicates:
+                raise ToolError("It repeats an earlier note in this call.")
+            seen.add(key)
+            notes.append(note)
+        except ToolError as e:
+            problems.append(f"Note {position}: {e}")
+    if problems:
+        raise ToolError("\n".join(["No notes were added.", *problems]))
+    return notes
+
+
 def summary(col: Collection, note: AnkiNote) -> NoteSummary:
     note_type = note.note_type()
-    # anki.utils.strip_html needs the desktop app's global backend, so use the collection's.
-    sort_field = note.fields[note_type["sortf"]]
-    preview = col._backend.strip_html(text=sort_field, mode=StripHtmlMode.PRESERVE_MEDIA_FILENAMES).strip()
+    preview = plain_text(col, note.fields[note_type["sortf"]])
     if len(preview) > PREVIEW_CHARS:
         preview = preview[: PREVIEW_CHARS - 1] + "…"
     return NoteSummary(id=note.id, note_type=note_type["name"], preview=preview, tags=note.tags)
@@ -86,3 +154,18 @@ def register(mcp: MCPServer, store: AnkiStore) -> None:
         """Read notes in full: every field, tags, note type and decks."""
         with reading(store) as col:
             return NoteList(notes=[detail(col, get_note(col, note_id)) for note_id in ids])
+
+    @mcp.tool(annotations=ADDS)
+    def add_notes(
+        deck_id: Annotated[int, Field(description="Deck for the new cards, from list_decks or create_deck")],
+        notes: Annotated[list[NewNote], Field(min_length=1, max_length=100)],
+        allow_duplicates: Annotated[
+            bool, Field(description="Add notes whose first field matches another note of the same type")
+        ] = False,
+    ) -> AddedNotes:
+        """Add up to 100 notes to one deck. If any note has a problem, none are added."""
+        with changing(store) as col:
+            check_holds_notes(col, deck_id)
+            added = build_notes(col, notes, allow_duplicates)
+            col.add_notes([AddNoteRequest(note, deck_id) for note in added])
+            return AddedNotes(ids=[note.id for note in added], card_count=sum(len(note.card_ids()) for note in added))
