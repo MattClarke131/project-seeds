@@ -43,17 +43,25 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+          # Probes run inside the container, so the network policy needs no kubelet rule on the MCP port.
+          # urlopen raises on any non-2xx status, which fails the probe. Python start-up needs the longer timeout.
           readinessProbe:
-            httpGet:
-              path: /health
-              port: http
+            exec:
+              command:
+                - python
+                - -c
+                - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=3)
             periodSeconds: 10
+            timeoutSeconds: 5
           livenessProbe:
-            httpGet:
-              path: /health
-              port: http
+            exec:
+              command:
+                - python
+                - -c
+                - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=3)
             initialDelaySeconds: 10
             periodSeconds: 30
+            timeoutSeconds: 5
           volumeMounts:
             # A synced copy of the collection; it downloads again after a restart.
             - name: data
