@@ -14,7 +14,7 @@ spec:
           path: /mcp
           protocol: StreamableHTTP
   policies:
-    # Only these tools are callable or listed, and only for keys with this metadata.
+    # Only these tools are callable or listed, and only for keys with this metadata. Either expression can grant access.
     # images/anki-mcp/tests/test_tools.py checks this list against the server's tools.
     mcp:
       authorization:
@@ -22,8 +22,12 @@ spec:
         policy:
           matchExpressions:
             - >-
-              apiKey.anki == "reader" && mcp.tool.name in [
+              apiKey.anki in ["reader", "editor"] && mcp.tool.name in [
                 "list_decks", "search_notes", "get_notes", "list_note_types", "list_tags"
+              ]
+            - >-
+              apiKey.anki == "editor" && mcp.tool.name in [
+                "create_deck", "add_notes"
               ]
 ---
 apiVersion: gateway.networking.k8s.io/v1

@@ -45,18 +45,36 @@ class SyncClient:
     def __init__(self, endpoint: str, sync_key: str) -> None:
         self._endpoint = endpoint
         self._key = sync_key
+        self._auth = SyncAuth(hkey=sync_key, endpoint=endpoint)
 
     def sync(self, col: Collection) -> None:
-        auth = SyncAuth(hkey=self._key, endpoint=self._endpoint)
-        try:
-            out = col.sync_collection(auth, sync_media=False)
-            if full_sync_choice(out.required) is FullSync.DOWNLOAD:
+        """Bring the local copy up to date, downloading it whole if the server requires that."""
+        with self._sync_errors():
+            if full_sync_choice(self._sync_changes(col)) is FullSync.DOWNLOAD:
                 col.close_for_full_sync()
                 try:
                     # server_usn is the media sync number; leaving it unset skips media sync.
-                    col.full_upload_or_download(auth=auth, server_usn=None, upload=False)
+                    col.full_upload_or_download(auth=self._auth, server_usn=None, upload=False)
                 finally:
                     col.reopen(after_full_sync=True)
+
+    def push(self, col: Collection) -> None:
+        """Send local changes. Refuses a full sync, since a download would silently drop them."""
+        with self._sync_errors():
+            if self._sync_changes(col) not in (Required.NO_CHANGES, Required.NORMAL_SYNC):
+                raise SyncFailed("The collection on the sync server was replaced in the meantime.")
+            # Anki skips a sync, without an error, if another device's change has the same modification time.
+            mod, last_sync = col.db.first("select mod, ls from col")
+            if mod != last_sync:
+                raise SyncFailed("The sync server did not take the change.")
+
+    def _sync_changes(self, col: Collection) -> Required.ValueType:
+        return col.sync_collection(self._auth, sync_media=False).required
+
+    @contextmanager
+    def _sync_errors(self) -> Iterator[None]:
+        try:
+            yield
         except SyncError as e:
             if e.kind is SyncErrorKind.AUTH:
                 raise SyncFailed("The sync server rejected the key in ANKI_SYNC_HKEY.") from e
@@ -69,35 +87,78 @@ class SyncClient:
         return redact(str(error), self._key)
 
 
+def rows_written(col: Collection) -> int:
+    """SQLite's count of rows written so far. Unlike col.mod, it can't miss a change made within a millisecond."""
+    return col.db.scalar("select total_changes()")
+
+
 class AnkiStore:
     """One collection, synced before each use. Tools run in worker threads, so a lock serializes them."""
 
-    def __init__(self, path: Path, sync: Callable[[Collection], None]) -> None:
+    def __init__(self, path: Path, sync: Callable[[Collection], None], push: Callable[[Collection], None]) -> None:
         self._path = path
         self._sync = sync
+        self._push = push
         self._lock = threading.Lock()
         self._col: Collection | None = None
 
     @contextmanager
     def synced(self) -> Iterator[Collection]:
+        """A freshly synced collection, for reading."""
         with self._lock:
-            if self._col is None:
-                self._path.parent.mkdir(parents=True, exist_ok=True)
-                self._col = Collection(str(self._path))
+            yield self._open_and_sync()
+
+    @contextmanager
+    def changing(self) -> Iterator[Collection]:
+        """A freshly synced collection to change. The change reaches the sync server, or is dropped here too."""
+        with self._lock:
+            col = self._open_and_sync()
+            synced_mod, writes = col.mod, rows_written(col)
             try:
-                self._sync(self._col)
-            except SyncFailed:
-                raise
+                yield col
+                if rows_written(col) != writes:
+                    # Anki skips a sync when both sides have the same modification time, which is in milliseconds.
+                    if col.mod == synced_mod:
+                        col.db.execute("update col set mod = mod + 1")
+                    self._push_change(col)
             except BaseException:
-                # A full download that can't reopen the collection leaves it unusable, so open it again next time.
-                col, self._col = self._col, None
-                with suppress(Exception):
-                    col.close()
+                # Otherwise the next sync would push a change the client was told had failed.
+                if rows_written(col) != writes:
+                    self._discard()
                 raise
-            yield self._col
 
     def close(self) -> None:
         with self._lock:
             if self._col is not None:
                 self._col.close()
                 self._col = None
+
+    def _open_and_sync(self) -> Collection:
+        if self._col is None:
+            self._path.parent.mkdir(parents=True, exist_ok=True)
+            self._col = Collection(str(self._path))
+        try:
+            self._sync(self._col)
+        except SyncFailed:
+            raise
+        except BaseException:
+            # A full download that can't reopen the collection leaves it unusable, so open it again next time.
+            col, self._col = self._col, None
+            with suppress(Exception):
+                col.close()
+            raise
+        return self._col
+
+    def _push_change(self, col: Collection) -> None:
+        try:
+            self._push(col)
+        except SyncFailed as e:
+            # The connection can drop after the server saved the change, so don't claim that nothing changed.
+            raise SyncFailed(f"{e} The change was probably not saved. Check before trying again.") from e
+
+    def _discard(self) -> None:
+        """Delete the local copy. The next use downloads it again."""
+        col, self._col = self._col, None
+        col.close()
+        for path in self._path.parent.glob(f"{self._path.name}*"):
+            path.unlink()

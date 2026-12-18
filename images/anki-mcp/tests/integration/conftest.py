@@ -85,6 +85,7 @@ class Phone:
             self.col.full_upload_or_download(auth=self.auth, server_usn=None, upload=True)
         finally:
             self.col.reopen(after_full_sync=True)
+        self.pause()
 
     def sync(self) -> Required.ValueType:
         """Sync as the phone would, downloading when the server needs a full sync. Returns what was required."""
@@ -95,7 +96,12 @@ class Phone:
                 self.col.full_upload_or_download(auth=self.auth, server_usn=None, upload=False)
             finally:
                 self.col.reopen(after_full_sync=True)
+        self.pause()
         return out.required
+
+    def pause(self) -> None:
+        """Anki misses a change made in the same millisecond as a sync. People are slower than that; tests aren't."""
+        time.sleep(0.002)
 
     def add_note(self, deck: str, front: str, back: str, note_type: str = "Basic") -> int:
         note = self.col.new_note(self.col.models.by_name(note_type))
@@ -108,7 +114,8 @@ class Mcp:
     """The MCP server, called the way the gateway calls it, with its own local copy of the collection."""
 
     def __init__(self, path: Path, endpoint: str, login: Login) -> None:
-        self.store = AnkiStore(path, SyncClient(endpoint, derive_sync_key(login)).sync)
+        client = SyncClient(endpoint, derive_sync_key(login))
+        self.store = AnkiStore(path, client.sync, client.push)
         self.server = build_server(self.store)
 
     def call(self, tool: str, **arguments):

@@ -2,7 +2,7 @@
 
 An MCP (Model Context Protocol) server for the Anki collection on our sync server. Built on Anki's official `anki` library, and deployed from [services/anki/anki-mcp](../../services/anki/anki-mcp/README.md).
 
-Each tool syncs with the sync server first, then works on a local copy of the collection. It never uploads a whole collection.
+Each tool syncs with the sync server first, then works on a local copy of the collection. A tool that changes something syncs again before it answers. The server never uploads a whole collection.
 
 It signs in with the account's session key, not its password. The sync server derives that key as the SHA-1 hash of `name:password`, and Anki's sync server has no other token. The key is masked in returned errors and logs.
 
@@ -47,7 +47,7 @@ ANKI_COLLECTION_DIR="$(mktemp -d)" PORT=18081 uv run anki-mcp
 ```
 
 ## Adding a tool
-Add it to `EXPECTED_TOOLS` in `tests/test_tools.py` and to the allowlist in `infrastructure/kubernetes/agentgateway/gateway/anki-mcp.yaml`, and give it an integration test marked `@pytest.mark.tool("<name>")`. The tests fail until all three match the server.
+Add it to `READ_TOOLS` or `WRITE_TOOLS` in `tests/test_tools.py` and to the allowlist in `infrastructure/kubernetes/agentgateway/gateway/anki-mcp.yaml`, and give it an integration test marked `@pytest.mark.tool("<name>")`. The tests fail until all three match the server.
 
 ## Releases
 GitHub Actions runs the unit tests and the integration tests on every PR and publishes `ghcr.io/mattclarke131/anki-mcp:<version>` on `main`, with the version from `pyproject.toml`. Renovate bumps the `anki` library together with the sync server.
