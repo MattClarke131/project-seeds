@@ -1,12 +1,13 @@
 # anki-mcp
 
-Lets AI assistants read and add to the Anki collection through agentgateway at `/anki/mcp`. Code and tests live in [images/anki-mcp](../../../images/anki-mcp/README.md).
+Lets AI assistants read, add, edit and delete Anki cards through agentgateway at `/anki/mcp`. Code and tests live in [images/anki-mcp](../../../images/anki-mcp/README.md).
 
 - **Read tools:** `list_decks`, `search_notes`, `get_notes`, `list_note_types`, `list_tags`.
-- **Write tools:** `create_deck`, `add_notes`. The gateway offers them only to keys with `"anki": "editor"`.
+- **Write tools:** `create_deck`, `add_notes`, `update_note`, `delete_notes`, `rename_deck`, `delete_deck`, `add_tags`, `remove_tags`. The gateway offers them only to keys with `"anki": "editor"`.
 - **Sync target:** the real sync server, with a session key for the same account as the phone. The integration tests cover every tool before a change merges.
 - **State:** an `emptyDir` copy of the collection. After a restart, the first tool call downloads it again.
 - **Saving changes:** a write tool syncs, makes its change and syncs again before it answers. If the second sync fails, it drops its copy of the collection and reports an error, so a failed change never appears later.
+- **Backups:** [anki-backup](../anki-backup/README.md) saves the collection daily. Its README has the restore steps and how to back up before a large change.
 - **Full syncs:** it downloads when the sync server needs a full sync, and never uploads a whole collection.
 - **Network policy:** only the agentgateway proxy may connect. The pod reaches only DNS and the sync server.
 - **Probes:** they run inside the container, so no node process can reach the tools. The server has no login of its own, so this policy is its only gate.

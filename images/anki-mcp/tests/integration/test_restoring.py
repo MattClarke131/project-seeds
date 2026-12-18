@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from anki.collection import Collection
 
 from anki_mcp.backup import back_up, unpack
+from anki_mcp.config import derive_sync_key
 from anki_mcp.collection import Required, SyncClient
 
 
@@ -15,10 +16,10 @@ def test_restore_reaches_every_device(phone, mcp, sync_server, tmp_path):
 
     backups = tmp_path / "backups"
     backups.mkdir()
-    package = back_up(SyncClient(*sync_server).sync, backups, keep=1, now=datetime.now(UTC))
+    endpoint, login = sync_server
+    package = back_up(SyncClient(endpoint, derive_sync_key(login)).sync, backups, keep=1, now=datetime.now(UTC))
 
-    with mcp.store.changing() as col:
-        col.remove_notes([note_id])
+    mcp.call("delete_notes", ids=[note_id])
     phone.sync()
     assert len(phone.col.find_notes("")) == 1
 

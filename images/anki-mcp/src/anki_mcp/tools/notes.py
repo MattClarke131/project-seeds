@@ -9,7 +9,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field
 
 from anki_mcp.collection import AnkiStore
-from anki_mcp.tools.common import ADDS, READ_ONLY, Tag, changing, reading
+from anki_mcp.tools.common import ADDS, CHANGES, READ_ONLY, Tag, changing, reading
 from anki_mcp.tools.decks import check_holds_notes
 
 PREVIEW_CHARS = 120
@@ -53,6 +53,11 @@ class NewNote(BaseModel):
 class AddedNotes(BaseModel):
     ids: list[int] = Field(description="New note IDs, in the order given")
     card_count: int = Field(description="Cards created. A note can make several.")
+
+
+class DeletedNotes(BaseModel):
+    notes: list[NoteSummary]
+    deleted_cards: int
 
 
 def get_note(col: Collection, note_id: int) -> AnkiNote:
@@ -169,3 +174,36 @@ def register(mcp: MCPServer, store: AnkiStore) -> None:
             added = build_notes(col, notes, allow_duplicates)
             col.add_notes([AddNoteRequest(note, deck_id) for note in added])
             return AddedNotes(ids=[note.id for note in added], card_count=sum(len(note.card_ids()) for note in added))
+
+    @mcp.tool(annotations=CHANGES)
+    def update_note(
+        id: Annotated[int, Field(description="Note ID")],
+        fields: Annotated[
+            dict[str, str],
+            Field(min_length=1, description="Field name to new HTML content, so write < as &lt;. Fields left out stay as they are."),
+        ],
+        allow_duplicates: Annotated[
+            bool, Field(description="Allow a first field that matches another note of the same type")
+        ] = False,
+    ) -> Note:
+        """Replace the content of some of a note's fields. Keeps its tags, cards and scheduling. Returns the whole note."""
+        with changing(store) as col:
+            note = get_note(col, id)
+            first_field = note.fields[0]
+            set_fields(note, fields)
+            # A note that was already a duplicate can still have its other fields edited.
+            check_content(note, allow_duplicates or note.fields[0] == first_field)
+            col.update_note(note)
+            return detail(col, get_note(col, id))
+
+    @mcp.tool(annotations=CHANGES)
+    def delete_notes(ids: NoteIds) -> DeletedNotes:
+        """Delete notes with all their cards and review history. If any ID is missing, none are deleted."""
+        with changing(store) as col:
+            notes = [get_note(col, note_id) for note_id in dict.fromkeys(ids)]
+            deleted = DeletedNotes(
+                notes=[summary(col, note) for note in notes],
+                deleted_cards=sum(len(note.card_ids()) for note in notes),
+            )
+            col.remove_notes([note.id for note in notes])
+            return deleted
