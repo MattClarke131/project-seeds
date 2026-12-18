@@ -66,3 +66,11 @@ spec:
         - ports:
             - port: "8080"
               protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kubernetes-mcp
+            app: kubernetes-mcp
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

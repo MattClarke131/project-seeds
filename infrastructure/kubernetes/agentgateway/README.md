@@ -19,6 +19,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 | `/grafana/mcp` | [grafana-mcp](../observability/grafana-mcp/README.md), with its own Secret steps | Keys with `"grafana": "reader"`: read-only Prometheus and Loki tools |
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
 | `/jellyfin/mcp` | [jellyfin-mcp](../../../services/jellyfin/jellyfin-mcp/README.md) | Keys with role `jellyfin-reader`: nine read-only tools |
+| `/kubernetes/mcp` | [kubernetes-mcp](../kubernetes-mcp/README.md), read-only | Keys with metadata `kubernetes: reader` |
 
 A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
@@ -52,6 +53,18 @@ Create these by hand, before deploying the route that needs them.
    ```bash
    kubectl -n agents get secret agentgateway-api-keys -o json \
      | jq '.data.laptop |= (@base64d | fromjson | .metadata.role = "jellyfin-reader" | tojson | @base64)' \
+     | kubectl replace -f -
+   ```
+6. Copy the Kubernetes MCP token, once Flux has created it. Recreate the copy if the original changes.
+   ```bash
+   kubectl -n agents create secret generic kubernetes-mcp-token \
+     --from-file=Authorization=<(kubectl -n kubernetes-mcp get secret kubernetes-mcp-token \
+       -o jsonpath='{.data.token}' | base64 -d)
+   ```
+7. Allow a key to use the Kubernetes tools. This keeps the key and any other metadata.
+   ```bash
+   kubectl -n agents get secret agentgateway-api-keys -o json \
+     | jq '.data.laptop |= (@base64d | fromjson | .metadata.kubernetes = "reader" | tojson | @base64)' \
      | kubectl replace -f -
    ```
 

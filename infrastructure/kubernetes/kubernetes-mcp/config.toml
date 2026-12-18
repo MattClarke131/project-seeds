@@ -1,0 +1,21 @@
+port = "8080"
+stateless = true
+cluster_provider_strategy = "in-cluster"
+
+# Every MCP request needs a bearer token, and the API server authorizes that token.
+# The server forwards it unchecked; networkpolicy.yaml admits only agentgateway.
+require_oauth = true
+skip_jwt_verification = true
+cluster_auth_mode = "passthrough"
+
+read_only = true
+# The `config` toolset is left out because it returns the server's kubeconfig.
+toolsets = ["core"]
+# Both need nodes/proxy, which also allows running commands through the kubelet.
+disabled_tools = ["nodes_log", "nodes_stats_summary"]
+
+# A second guard behind RBAC (rbac.yaml).
+[[denied_resources]]
+group = ""
+version = "v1"
+kind = "Secret"

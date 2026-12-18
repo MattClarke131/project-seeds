@@ -1,0 +1,15 @@
+# Flux-managed. See clusters/eye-of-michael/flux-system/kubernetes-mcp.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - rbac.yaml
+  - deployment.yaml
+  - service.yaml
+  - networkpolicy.yaml
+# The name carries a content hash, so a config change restarts the pod.
+configMapGenerator:
+  - name: kubernetes-mcp-config
+    namespace: kubernetes-mcp
+    files:
+      - config.toml
