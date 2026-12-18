@@ -6,14 +6,25 @@ from anki.notes import Note as AnkiNote
 from anki.notes import NoteFieldsCheckResult
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from anki_mcp.collection import AnkiStore
 from anki_mcp.tools.common import ADDS, CHANGES, READ_ONLY, Tag, changing, reading
 from anki_mcp.tools.decks import check_holds_notes
 
 PREVIEW_CHARS = 120
-NoteIds = Annotated[list[int], Field(min_length=1, max_length=100, description="Note IDs, at most 100")]
+
+
+def without_repeats(ids: list[int]) -> list[int]:
+    # Anki's tag functions fail on a repeated ID.
+    return list(dict.fromkeys(ids))
+
+
+NoteIds = Annotated[
+    list[int],
+    Field(min_length=1, max_length=100, description="Note IDs, at most 100"),
+    AfterValidator(without_repeats),
+]
 
 
 class NoteSummary(BaseModel):
@@ -200,7 +211,7 @@ def register(mcp: MCPServer, store: AnkiStore) -> None:
     def delete_notes(ids: NoteIds) -> DeletedNotes:
         """Delete notes with all their cards and review history. If any ID is missing, none are deleted."""
         with changing(store) as col:
-            notes = [get_note(col, note_id) for note_id in dict.fromkeys(ids)]
+            notes = [get_note(col, note_id) for note_id in ids]
             deleted = DeletedNotes(
                 notes=[summary(col, note) for note in notes],
                 deleted_cards=sum(len(note.card_ids()) for note in notes),

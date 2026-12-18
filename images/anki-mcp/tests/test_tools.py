@@ -316,6 +316,12 @@ def test_tags_change_only_the_given_notes(store, spanish):
     assert call(store, "search_notes", query="tag:greeting")["total"] == 1
 
 
+def test_tag_tools_accept_a_repeated_note(store, spanish):
+    ids = [spanish["hola"], spanish["hola"]]
+    assert call(store, "add_tags", note_ids=ids, tags=["new"]) == {"changed_notes": 1}
+    assert call(store, "remove_tags", note_ids=ids, tags=["new"]) == {"changed_notes": 1}
+
+
 def test_remove_tags_removes_child_tags_but_not_lookalikes(store, spanish):
     call(store, "add_tags", note_ids=[spanish["hablar"]], tags=["a_b", "aXb", "verbose"])
     call(store, "remove_tags", note_ids=[spanish["hablar"]], tags=["verb", "a_b"])
