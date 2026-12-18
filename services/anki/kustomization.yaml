@@ -9,3 +9,4 @@ resources:
   - listenerset.yaml
   - httproute.yaml
   - anki-mcp
+  - anki-backup
