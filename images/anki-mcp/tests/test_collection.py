@@ -32,3 +32,22 @@ def test_store_syncs_before_each_use(tmp_path):
     finally:
         store.close()
     assert len(calls) == 2
+
+
+def test_store_reopens_after_a_sync_leaves_the_collection_closed(tmp_path):
+    calls = []
+
+    def break_first_time(col):
+        calls.append(col)
+        if len(calls) == 1:
+            col.close()
+            raise RuntimeError("could not reopen")
+
+    store = AnkiStore(tmp_path / "collection.anki2", break_first_time)
+    try:
+        with pytest.raises(RuntimeError), store.synced():
+            pass
+        with store.synced() as col:
+            assert col.decks.all_names_and_ids()
+    finally:
+        store.close()

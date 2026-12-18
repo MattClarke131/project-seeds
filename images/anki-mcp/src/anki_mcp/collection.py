@@ -2,7 +2,7 @@
 
 import threading
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from enum import Enum
 from pathlib import Path
 
@@ -80,7 +80,16 @@ class AnkiStore:
             if self._col is None:
                 self._path.parent.mkdir(parents=True, exist_ok=True)
                 self._col = Collection(str(self._path))
-            self._sync(self._col)
+            try:
+                self._sync(self._col)
+            except SyncFailed:
+                raise
+            except BaseException:
+                # A full download that can't reopen the collection leaves it unusable, so open it again next time.
+                col, self._col = self._col, None
+                with suppress(Exception):
+                    col.close()
+                raise
             yield self._col
 
     def close(self) -> None:
