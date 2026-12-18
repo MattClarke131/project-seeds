@@ -280,6 +280,11 @@
       "sourceUrl": "https://github.com/jellyfin/jellyfin"
     },
     {
+      "description": "The anki-mcp image's anki library must match the sync server's Anki version, so bump both in one PR. The integration tests build the server from that PR.",
+      "matchPackageNames": ["ankitects/anki", "anki"],
+      "groupName": "anki"
+    },
+    {
       "description": "agentgateway's CRD and controller charts share a version; bump them in one PR so the CRDs never lag the controller",
       "matchPackageNames": ["cr.agentgateway.dev/charts/**"],
       "groupName": "agentgateway"

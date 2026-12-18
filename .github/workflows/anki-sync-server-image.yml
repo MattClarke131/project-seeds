@@ -31,6 +31,9 @@ jobs:
         with:
           context: images/anki-sync-server
           push: false
+          # Shared with anki-integration-tests.yml, so one Rust compile serves both.
+          cache-from: type=gha,scope=anki-sync-server
+          cache-to: type=gha,mode=max,scope=anki-sync-server
 
   publish:
     name: Build and push

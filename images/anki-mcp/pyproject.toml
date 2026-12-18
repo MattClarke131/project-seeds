@@ -30,3 +30,7 @@ exclude-dependencies = ["orjson"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "integration: real sync clients against a real sync server",
+    "tool(name): the MCP tool an integration test covers",
+]
