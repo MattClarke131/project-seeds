@@ -127,3 +127,29 @@ def mcp(tmp_path, sync_server):
     mcp = Mcp(tmp_path / "mcp" / "collection.anki2", *sync_server)
     yield mcp
     mcp.store.close()
+
+
+@pytest.fixture
+def empty_phone(tmp_path, sync_server):
+    phone = Phone(tmp_path / "empty-phone" / "collection.anki2", *sync_server)
+    yield phone
+    phone.col.close()
+
+
+@pytest.fixture
+def connect(tmp_path):
+    """Start an MCP server with a chosen endpoint and login."""
+    servers = []
+
+    def start(endpoint: str, login: Login) -> Mcp:
+        servers.append(Mcp(tmp_path / f"mcp-{len(servers)}" / "collection.anki2", endpoint, login))
+        return servers[-1]
+
+    yield start
+    for server in servers:
+        server.store.close()
+
+
+@pytest.fixture
+def unused_port() -> int:
+    return free_port()
