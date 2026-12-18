@@ -13,8 +13,8 @@ src/anki_mcp/config.py         # environment settings and the session key deriva
 src/anki_mcp/redact.py         # masks the key in returned errors and logs
 src/anki_mcp/collection.py     # local collection, sync and full sync choices
 src/anki_mcp/server.py         # tools, /health and the HTTP entry point
-scripts/seed_test_server.py    # fake cards for services/anki-test
-tests/                         # pytest; also checks the gateway allowlist
+tests/                         # unit tests; also check the gateway allowlist and Anki version
+tests/integration/             # real sync clients against a real sync server
 ```
 
 ## Settings
@@ -28,24 +28,25 @@ tests/                         # pytest; also checks the gateway allowlist
 ## Development
 ```sh
 uv sync --locked
-uv run pytest
+uv run pytest                     # everything
+uv run pytest -m "not integration"  # unit tests only
 ```
 
-To try it end to end, run Anki's sync server from the same library in one terminal:
+The integration tests start the sync server bundled in the `anki` wheel. A second client plays the phone: it seeds cards, syncs, and checks what arrived. CI runs them against the sync server image built from the PR instead, by setting `ANKI_TEST_SYNC_ENDPOINT`.
+
+To try the server by hand, run a sync server in one terminal:
 ```sh
 SYNC_USER1=alice:not-a-secret SYNC_BASE="$(mktemp -d)" SYNC_PORT=18080 uv run python -m anki.syncserver
 ```
-Then seed it and start the MCP server in another:
+In the other, use the key that server derives from its login:
 ```sh
-export ANKI_SYNC_ENDPOINT=http://127.0.0.1:18080/ ANKI_SYNC_USER=alice:not-a-secret
-uv run scripts/seed_test_server.py   # logs in with the password, so only ever for a local test server
-unset ANKI_SYNC_USER
+export ANKI_SYNC_ENDPOINT=http://127.0.0.1:18080/
 export ANKI_SYNC_HKEY=$(printf %s alice:not-a-secret | shasum -a 1 | cut -d' ' -f1)
 ANKI_COLLECTION_DIR="$(mktemp -d)" PORT=18081 uv run anki-mcp
 ```
 
 ## Adding a tool
-Add it to `EXPECTED_TOOLS` in `tests/test_tools.py` and to the allowlist in `infrastructure/kubernetes/agentgateway/gateway/anki-mcp.yaml`. The tests fail until both match the server.
+Add it to `EXPECTED_TOOLS` in `tests/test_tools.py` and to the allowlist in `infrastructure/kubernetes/agentgateway/gateway/anki-mcp.yaml`, and give it an integration test marked `@pytest.mark.tool("<name>")`. The tests fail until all three match the server.
 
 ## Releases
-GitHub Actions runs the tests on every PR and publishes `ghcr.io/mattclarke131/anki-mcp:<version>` on `main`, with the version from `pyproject.toml`. Renovate pins the new digest in the Deployment.
+GitHub Actions runs the unit tests and the integration tests on every PR and publishes `ghcr.io/mattclarke131/anki-mcp:<version>` on `main`, with the version from `pyproject.toml`. Renovate pins the new digest in the Deployment, and bumps the `anki` library together with the sync server.

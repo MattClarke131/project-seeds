@@ -31,9 +31,8 @@ spec:
             capabilities:
               drop: ["ALL"]
           env:
-            # Untested code never syncs real cards, so this is the throwaway server in services/anki-test.
             - name: ANKI_SYNC_ENDPOINT
-              value: http://anki-sync-server.anki-test.svc.cluster.local:8080/
+              value: http://anki-sync-server.anki.svc.cluster.local:8080/
             # The session key, not the password: the pod never holds the account password.
             - name: ANKI_SYNC_HKEY
               valueFrom:

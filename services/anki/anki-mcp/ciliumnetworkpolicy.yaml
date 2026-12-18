@@ -1,4 +1,4 @@
-# Default-deny: only the agentgateway proxy may connect, and the server may call only DNS and the test sync server.
+# Default-deny: only the agentgateway proxy may connect, and the server may call only DNS and the sync server.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -30,10 +30,9 @@ spec:
               protocol: UDP
             - port: "53"
               protocol: TCP
-    # The test server only. The real anki-sync-server is unreachable from here.
     - toEndpoints:
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: anki-test
+            k8s:io.kubernetes.pod.namespace: anki
             app: anki-sync-server
       toPorts:
         - ports:

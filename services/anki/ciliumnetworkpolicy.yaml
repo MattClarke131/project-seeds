@@ -1,4 +1,4 @@
-# Only the internal Gateway may connect, and the server may call nothing.
+# Only the internal Gateway and anki-mcp may connect, and the server may call nothing.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -13,6 +13,13 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: envoy-gateway-system
             gateway.envoyproxy.io/owning-gateway-name: internal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            app: anki-mcp
       toPorts:
         - ports:
             - port: "8080"

@@ -3,23 +3,30 @@
 Lets AI assistants read the Anki collection through agentgateway at `/anki/mcp`. Code and tests live in [images/anki-mcp](../../../images/anki-mcp/README.md).
 
 - **Tools:** `list_decks`.
-- **Sync target:** the throwaway server in [services/anki-test](../../anki-test/README.md). Untested code never syncs real cards.
+- **Sync target:** the real sync server, with a session key for the same account as the phone. The integration tests cover every tool before a change merges.
 - **State:** an `emptyDir` copy of the collection. After a restart, the first tool call downloads it again.
-- **Network policy:** only the agentgateway proxy may connect. The pod reaches only DNS and the test sync server.
+- **Full syncs:** it downloads when the sync server needs a full sync, and never uploads a whole collection.
+- **Network policy:** only the agentgateway proxy may connect. The pod reaches only DNS and the sync server.
 - **Probes:** they run inside the container, so no node process can reach the tools. The server has no login of its own, so this policy is its only gate.
 
 ## Secret
 
 Live-only. Create it before deploying: the `anki` Flux Kustomization waits for this pod.
 
-The value is the session key the sync server derives for the account: the SHA-1 hash of `name:password`. It never expires and gives full access to that account, so treat it like the password. Here it comes from the test server's fake login:
+The value is the session key the sync server derives for the account: the SHA-1 hash of `name:password`. It never expires and gives full access to the real cards, so treat it like the password. This derives it from the sync server's own login without printing either:
 
 ```sh
-printf %s alice:not-a-secret | shasum -a 1 | cut -d' ' -f1 | tr -d '\n' \
+kubectl -n anki delete secret anki-mcp-sync-key --ignore-not-found
+kubectl -n anki get secret anki-sync-secret -o jsonpath='{.data.user1}' | base64 -d \
+  | shasum -a 1 | cut -d' ' -f1 | tr -d '\n' \
   | kubectl -n anki create secret generic anki-mcp-sync-key --from-file=hkey=/dev/stdin
 ```
 
-Changing the account password changes the key, so recreate the Secret then.
+Changing the account password changes the key. Run the same commands then, and restart the pod:
+
+```sh
+kubectl -n anki rollout restart deploy/anki-mcp
+```
 
 ## Checking it
 
