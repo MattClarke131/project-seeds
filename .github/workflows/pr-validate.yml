@@ -16,11 +16,25 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
+      - name: Check whether OpenTofu changed
+        id: check
+        run: |
+          set -e
+          # Deletions count: removing a .tf file can break a root. This workflow counts too,
+          # so a change to the checks below is exercised by the PR that makes it.
+          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- '*.tf' '*.tfvars' '*.hcl' .github/workflows/pr-validate.yml)
+          if [ -z "$changed" ]; then
+            echo "No OpenTofu files changed - skipping"
+          fi
+          echo "changed=${changed:+true}" >> "$GITHUB_OUTPUT"
+
+      - if: steps.check.outputs.changed == 'true'
+        uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
           tofu_version: "v1.13.11"
 
       - name: tofu fmt -check (changed files only)
+        if: steps.check.outputs.changed == 'true'
         run: |
           set -e
           # Only the .tf files this PR touches - not a repo-wide sweep, so
@@ -34,6 +48,7 @@ jobs:
           fi
 
       - name: tofu init + validate (each root)
+        if: steps.check.outputs.changed == 'true'
         run: |
           set -e
           # Each directory containing a providers.tf is its own OpenTofu root -
