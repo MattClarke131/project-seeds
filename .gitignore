@@ -18,3 +18,6 @@ kubeconfig
 
 # Generated
 infrastructure/terraform/proxmox/generated
+
+# Local state for scripts (e.g. scripts/talos-status.py)
+.local/
