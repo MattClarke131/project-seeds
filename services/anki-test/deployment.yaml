@@ -1,0 +1,60 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anki-sync-server
+  namespace: anki-test
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: anki-sync-server
+  template:
+    metadata:
+      labels:
+        app: anki-sync-server
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: anki-sync-server
+          image: ghcr.io/mattclarke131/anki-sync-server:26.11
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            # A fake login for fake cards; anki-mcp's anki-mcp-sync-login Secret holds the same value.
+            - name: SYNC_USER1
+              value: alice:not-a-secret
+          readinessProbe:
+            exec:
+              command: ["anki-sync-server", "--healthcheck"]
+            periodSeconds: 10
+          volumeMounts:
+            - name: data
+              mountPath: /anki_data
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              memory: "32Mi"
+              cpu: "10m"
+            limits:
+              memory: "256Mi"
+              cpu: "250m"
+      volumes:
+        # Throwaway: deleting the pod deletes the fake cards.
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

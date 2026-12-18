@@ -1,0 +1,46 @@
+# Default-deny: only the agentgateway proxy may connect, and the server may call only DNS and the test sync server.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: anki-mcp
+  namespace: anki
+spec:
+  endpointSelector:
+    matchLabels:
+      app: anki-mcp
+  # Host is for kubelet probes. kubectl port-forward bypasses policy.
+  ingress:
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: agents
+            gateway.networking.k8s.io/gateway-name: agent-gateway
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    # The test server only. The real anki-sync-server is unreachable from here.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: anki-test
+            app: anki-sync-server
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP

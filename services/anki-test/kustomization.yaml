@@ -1,0 +1,8 @@
+# Not managed by Flux: apply by hand to test anki-mcp, then delete. See README.md.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - ciliumnetworkpolicy.yaml

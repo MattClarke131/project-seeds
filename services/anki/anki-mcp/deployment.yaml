@@ -1,0 +1,74 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anki-mcp
+  namespace: anki
+spec:
+  # One copy of the collection, so syncs never race each other.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: anki-mcp
+  template:
+    metadata:
+      labels:
+        app: anki-mcp
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: anki-mcp
+          image: ghcr.io/mattclarke131/anki-mcp:0.1.0
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          env:
+            # Untested code never syncs real cards, so this is the throwaway server in services/anki-test.
+            - name: ANKI_SYNC_ENDPOINT
+              value: http://anki-sync-server.anki-test.svc.cluster.local:8080/
+            - name: ANKI_SYNC_USER
+              valueFrom:
+                secretKeyRef:
+                  name: anki-mcp-sync-login
+                  key: user
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          volumeMounts:
+            # A synced copy of the collection; it downloads again after a restart.
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+          resources:
+            requests:
+              cpu: 10m
+              memory: 96Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+      volumes:
+        - name: data
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
