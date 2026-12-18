@@ -33,7 +33,8 @@ jobs:
       - name: Start the sync server
         run: |
           set -euo pipefail
-          docker run -d --name sync -p 127.0.0.1:8080:8080 -e SYNC_USER1=alice:not-a-secret anki-sync-server:ci
+          # The image runs as UID 1000, which can't create files in /anki_data without a mount.
+          docker run -d --name sync --tmpfs /anki_data -p 127.0.0.1:8080:8080 -e SYNC_USER1=alice:not-a-secret anki-sync-server:ci
           for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/health && exit 0; sleep 1; done
           docker logs sync
           exit 1
