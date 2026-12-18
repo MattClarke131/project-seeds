@@ -13,6 +13,7 @@ dependencies = [
 
 [project.scripts]
 anki-mcp = "anki_mcp.server:main"
+anki-backup = "anki_mcp.backup:main"
 
 [dependency-groups]
 dev = [
