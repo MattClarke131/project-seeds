@@ -69,6 +69,5 @@ kubectl create secret generic renovate-github-token \
 
 ## Schedule
 
-Currently daily at 1 AM Eastern (`0 1 * * *`, `timeZone: America/New_York`) to surface the initial backlog and get a feel
-for PR volume. Worth tightening to weekly once that settles - see
-`cronjob.yaml`.
+Daily at 1 AM Eastern (`0 1 * * *`, `timeZone: America/New_York`). The
+[prepull](../prepull/README.md) CronJob starts its window 2 hours later.
