@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anki-sync-server
+  namespace: anki
+spec:
+  replicas: 1
+  # Required by the ReadWriteOncePod PVC: a RollingUpdate's second pod can never mount it.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: anki-sync-server
+  template:
+    metadata:
+      labels:
+        app: anki-sync-server
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: anki-sync-server
+        image: ghcr.io/mattclarke131/anki-sync-server:26.11
+        securityContext:
+          readOnlyRootFilesystem: true
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        ports:
+        - containerPort: 8080
+          name: http
+        env:
+        - name: SYNC_USER1
+          valueFrom:
+            secretKeyRef:
+              name: anki-sync-secret
+              key: user1
+        readinessProbe:
+          exec:
+            command: ["anki-sync-server", "--healthcheck"]
+          periodSeconds: 10
+        volumeMounts:
+        - name: data
+          mountPath: /anki_data
+        - name: tmp
+          mountPath: /tmp
+        resources:
+          requests:
+            memory: "64Mi"
+            cpu: "10m"
+          limits:
+            memory: "512Mi"
+            cpu: "500m"
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: anki-data
+      - name: tmp
+        emptyDir: {}

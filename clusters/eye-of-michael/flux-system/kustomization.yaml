@@ -22,3 +22,4 @@ resources:
   - vikunja.yaml
   - kubernetes-mcp.yaml
   - etcd-backup.yaml
+  - anki.yaml

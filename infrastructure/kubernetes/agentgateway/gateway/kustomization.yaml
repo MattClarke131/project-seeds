@@ -5,7 +5,9 @@ resources:
   - parameters.yaml
   - gateway.yaml
   - authentication.yaml
+  - grafana-mcp.yaml
   - vikunja-mcp.yaml
+  - jellyfin-mcp.yaml
   - kubernetes-mcp.yaml
   - listenerset-tailnet.yaml
   - httproute-tailnet.yaml

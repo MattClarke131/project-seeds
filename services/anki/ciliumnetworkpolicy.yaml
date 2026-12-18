@@ -1,0 +1,21 @@
+# Only the internal Gateway may connect, and the server may call nothing.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: anki-sync-server
+  namespace: anki
+spec:
+  endpointSelector:
+    matchLabels:
+      app: anki-sync-server
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: internal
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - {}

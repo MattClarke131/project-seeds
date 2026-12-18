@@ -1,0 +1,73 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: prepull
+  namespace: ci-cd
+spec:
+  # Every 10 minutes during the pull window. The script also checks the window before each pull.
+  # Widen the hours when the kick-off label ships (#422 phase 3).
+  schedule: "*/10 3-5 * * *"
+  timeZone: America/New_York
+  concurrencyPolicy: Forbid  # a long razlo-paced run must not overlap the next one
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 12600  # 3.5 h: kills a hung run so Forbid doesn't skip every later run
+      backoffLimit: 0  # the next tick retries
+      template:
+        spec:
+          serviceAccountName: prepull
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          # The job image alone is ~1 GB, so keep it off razlo's shared SSD.
+          affinity:
+            nodeAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                nodeSelectorTerms:
+                  - matchExpressions:
+                      - key: topology.eye-of-michael/physical-host
+                        operator: NotIn
+                        values: ["razlo"]
+          containers:
+            - name: prepull
+              image: alpine/k8s:1.37.4
+              command: ["bash", "/scripts/prepull.sh"]
+              env:
+                - name: GITHUB_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: prepull-github-token
+                      key: token
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  memory: "128Mi"
+                  cpu: "50m"
+                limits:
+                  memory: "1Gi"
+                  cpu: "1"
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+          volumes:
+            - name: scripts
+              configMap:
+                name: prepull-script
+                defaultMode: 0555
+            - name: work
+              emptyDir:
+                sizeLimit: 2Gi
