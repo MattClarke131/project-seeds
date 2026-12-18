@@ -33,7 +33,7 @@ spec:
             - containerPort: 8080
               name: http
           env:
-            # A fake login for fake cards; anki-mcp's anki-mcp-sync-login Secret holds the same value.
+            # A fake login for fake cards; anki-mcp's anki-mcp-sync-key Secret holds the key derived from it.
             - name: SYNC_USER1
               value: alice:not-a-secret
           readinessProbe:

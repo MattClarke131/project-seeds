@@ -1,6 +1,9 @@
-import pytest
+import hashlib
 
-from anki_mcp.collection import AnkiStore, FullSync, Required, SyncFailed, full_sync_choice
+import pytest
+from anki.errors import NetworkError, SyncError, SyncErrorKind
+
+from anki_mcp.collection import AnkiStore, FullSync, Required, SyncClient, SyncFailed, full_sync_choice
 
 
 @pytest.mark.parametrize(
@@ -51,3 +54,50 @@ def test_store_reopens_after_a_sync_leaves_the_collection_closed(tmp_path):
             assert col.decks.all_names_and_ids()
     finally:
         store.close()
+
+
+class FakeCollection:
+    """Stands in for Collection: only the calls SyncClient makes."""
+
+    def __init__(self, error):
+        self.error = error
+        self.auth = None
+
+    def sync_collection(self, auth, sync_media):
+        self.auth = auth
+        raise self.error
+
+
+# Computed, so no key-shaped literal sits in the file.
+KEY = hashlib.sha1(b"collection-test").hexdigest()
+
+
+def sync_error(message, kind):
+    return SyncError(message, None, None, None, kind)
+
+
+def test_sync_sends_the_key_and_endpoint():
+    col = FakeCollection(sync_error("x", SyncErrorKind.OTHER))
+    with pytest.raises(SyncFailed):
+        SyncClient("http://anki:8080/", KEY).sync(col)
+    assert (col.auth.hkey, col.auth.endpoint) == (KEY, "http://anki:8080/")
+
+
+def test_rejected_key_is_reported_without_showing_it():
+    col = FakeCollection(sync_error(f"bad key {KEY}", SyncErrorKind.AUTH))
+    with pytest.raises(SyncFailed, match="ANKI_SYNC_HKEY") as error:
+        SyncClient("http://anki:8080/", KEY).sync(col)
+    assert KEY not in str(error.value)
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        sync_error(f"server said {KEY}", SyncErrorKind.OTHER),
+        NetworkError(f"connect failed for {KEY}", None, None, None),
+    ],
+)
+def test_library_errors_are_masked(error):
+    with pytest.raises(SyncFailed) as raised:
+        SyncClient("http://anki:8080/", KEY).sync(FakeCollection(error))
+    assert KEY not in str(raised.value)

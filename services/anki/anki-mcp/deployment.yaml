@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: anki-mcp
-          image: ghcr.io/mattclarke131/anki-mcp:0.1.0
+          image: ghcr.io/mattclarke131/anki-mcp:0.2.0
           securityContext:
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
@@ -34,11 +34,12 @@ spec:
             # Untested code never syncs real cards, so this is the throwaway server in services/anki-test.
             - name: ANKI_SYNC_ENDPOINT
               value: http://anki-sync-server.anki-test.svc.cluster.local:8080/
-            - name: ANKI_SYNC_USER
+            # The session key, not the password: the pod never holds the account password.
+            - name: ANKI_SYNC_HKEY
               valueFrom:
                 secretKeyRef:
-                  name: anki-mcp-sync-login
-                  key: user
+                  name: anki-mcp-sync-key
+                  key: hkey
           ports:
             - name: http
               containerPort: 8080

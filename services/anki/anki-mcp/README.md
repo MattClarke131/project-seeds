@@ -10,11 +10,16 @@ Lets AI assistants read the Anki collection through agentgateway at `/anki/mcp`.
 
 ## Secret
 
-Live-only. Create it before deploying: the `anki` Flux Kustomization waits for this pod. The value is the test server's fake login.
+Live-only. Create it before deploying: the `anki` Flux Kustomization waits for this pod.
+
+The value is the session key the sync server derives for the account: the SHA-1 hash of `name:password`. It never expires and gives full access to that account, so treat it like the password. Here it comes from the test server's fake login:
 
 ```sh
-kubectl -n anki create secret generic anki-mcp-sync-login --from-literal=user=alice:not-a-secret
+printf %s alice:not-a-secret | shasum -a 1 | cut -d' ' -f1 | tr -d '\n' \
+  | kubectl -n anki create secret generic anki-mcp-sync-key --from-file=hkey=/dev/stdin
 ```
+
+Changing the account password changes the key, so recreate the Secret then.
 
 ## Checking it
 

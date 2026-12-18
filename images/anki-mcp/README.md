@@ -4,10 +4,13 @@ An MCP (Model Context Protocol) server for the Anki collection on our sync serve
 
 Each tool syncs with the sync server first, then works on a local copy of the collection. It never uploads a whole collection.
 
+It signs in with the account's session key, not its password. The sync server derives that key as the SHA-1 hash of `name:password`, and Anki's sync server has no other token. The key is masked in returned errors and logs.
+
 ## Layout
 ```
 pyproject.toml, uv.lock        # dependencies; anki matches the sync server's ANKI_VERSION
-src/anki_mcp/config.py         # environment settings
+src/anki_mcp/config.py         # environment settings and the session key derivation
+src/anki_mcp/redact.py         # masks the key in returned errors and logs
 src/anki_mcp/collection.py     # local collection, sync and full sync choices
 src/anki_mcp/server.py         # tools, /health and the HTTP entry point
 scripts/seed_test_server.py    # fake cards for services/anki-test
@@ -18,7 +21,7 @@ tests/                         # pytest; also checks the gateway allowlist
 | Variable | Meaning |
 |---|---|
 | `ANKI_SYNC_ENDPOINT` | Sync server URL |
-| `ANKI_SYNC_USER` | `name:password`, as in the sync server's `SYNC_USER1` |
+| `ANKI_SYNC_HKEY` | The account's session key: the SHA-1 hash of `name:password`, 40 lowercase hex characters |
 | `ANKI_COLLECTION_DIR` | Local copy, default `/data` |
 | `PORT` | HTTP port, default `8080`. MCP is served at `/mcp` |
 
@@ -35,7 +38,9 @@ SYNC_USER1=alice:not-a-secret SYNC_BASE="$(mktemp -d)" SYNC_PORT=18080 uv run py
 Then seed it and start the MCP server in another:
 ```sh
 export ANKI_SYNC_ENDPOINT=http://127.0.0.1:18080/ ANKI_SYNC_USER=alice:not-a-secret
-uv run scripts/seed_test_server.py
+uv run scripts/seed_test_server.py   # logs in with the password, so only ever for a local test server
+unset ANKI_SYNC_USER
+export ANKI_SYNC_HKEY=$(printf %s alice:not-a-secret | shasum -a 1 | cut -d' ' -f1)
 ANKI_COLLECTION_DIR="$(mktemp -d)" PORT=18081 uv run anki-mcp
 ```
 
