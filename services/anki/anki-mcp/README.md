@@ -2,7 +2,7 @@
 
 Lets AI assistants read the Anki collection through agentgateway at `/anki/mcp`. Code and tests live in [images/anki-mcp](../../../images/anki-mcp/README.md).
 
-- **Tools:** `list_decks`.
+- **Tools:** `list_decks`, `search_notes`, `get_notes`, `list_note_types`, `list_tags`. All read-only.
 - **Sync target:** the real sync server, with a session key for the same account as the phone. The integration tests cover every tool before a change merges.
 - **State:** an `emptyDir` copy of the collection. After a restart, the first tool call downloads it again.
 - **Full syncs:** it downloads when the sync server needs a full sync, and never uploads a whole collection.
