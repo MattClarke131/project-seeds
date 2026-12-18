@@ -8,9 +8,10 @@ from pathlib import Path
 
 from anki.collection import Collection
 from anki.errors import NetworkError, SyncError, SyncErrorKind
+from anki.sync import SyncAuth
 from anki.sync_pb2 import SyncCollectionResponse
 
-from anki_mcp.config import Login
+from anki_mcp.redact import redact
 
 Required = SyncCollectionResponse.ChangesRequired
 
@@ -39,30 +40,33 @@ def full_sync_choice(required: Required.ValueType) -> FullSync:
 
 
 class SyncClient:
-    def __init__(self, endpoint: str, login: Login) -> None:
+    """Syncs with the session key the sync server derives for the account, so no password is held here."""
+
+    def __init__(self, endpoint: str, sync_key: str) -> None:
         self._endpoint = endpoint
-        self._login = login
-        self._auth = None
+        self._key = sync_key
 
     def sync(self, col: Collection) -> None:
+        auth = SyncAuth(hkey=self._key, endpoint=self._endpoint)
         try:
-            if self._auth is None:
-                self._auth = col.sync_login(self._login.username, self._login.password, self._endpoint)
-            out = col.sync_collection(self._auth, sync_media=False)
+            out = col.sync_collection(auth, sync_media=False)
             if full_sync_choice(out.required) is FullSync.DOWNLOAD:
                 col.close_for_full_sync()
                 try:
                     # server_usn is the media sync number; leaving it unset skips media sync.
-                    col.full_upload_or_download(auth=self._auth, server_usn=None, upload=False)
+                    col.full_upload_or_download(auth=auth, server_usn=None, upload=False)
                 finally:
                     col.reopen(after_full_sync=True)
         except SyncError as e:
             if e.kind is SyncErrorKind.AUTH:
-                self._auth = None
-                raise SyncFailed("The sync server rejected the login in ANKI_SYNC_USER.") from e
-            raise SyncFailed(f"Sync failed: {e}") from e
+                raise SyncFailed("The sync server rejected the key in ANKI_SYNC_HKEY.") from e
+            raise SyncFailed(f"Sync failed: {self._clean(e)}") from e
         except NetworkError as e:
-            raise SyncFailed(f"Could not reach the sync server at {self._endpoint}: {e}") from e
+            raise SyncFailed(f"Could not reach the sync server at {self._endpoint}: {self._clean(e)}") from e
+
+    def _clean(self, error: Exception) -> str:
+        # The library's own error text is returned to the client, so mask the key in it.
+        return redact(str(error), self._key)
 
 
 class AnkiStore:

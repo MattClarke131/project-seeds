@@ -54,11 +54,11 @@ def test_list_decks_returns_ids_and_names(store):
 
 def test_list_decks_reports_sync_failure(tmp_path):
     def fail(col):
-        raise SyncFailed("The sync server rejected the login in ANKI_SYNC_USER.")
+        raise SyncFailed("The sync server rejected the key in ANKI_SYNC_HKEY.")
 
     store = AnkiStore(tmp_path / "collection.anki2", fail)
     try:
-        with pytest.raises(ToolError, match="rejected the login"):
+        with pytest.raises(ToolError, match="rejected the key"):
             asyncio.run(build_server(store).call_tool("list_decks", {}))
     finally:
         store.close()
