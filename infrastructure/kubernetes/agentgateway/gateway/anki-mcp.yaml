@@ -27,7 +27,8 @@ spec:
               ]
             - >-
               apiKey.anki == "editor" && mcp.tool.name in [
-                "create_deck", "add_notes"
+                "create_deck", "add_notes", "update_note", "delete_notes",
+                "rename_deck", "delete_deck", "add_tags", "remove_tags"
               ]
 ---
 apiVersion: gateway.networking.k8s.io/v1
