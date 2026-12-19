@@ -1,6 +1,6 @@
 [project]
 name = "anki-mcp"
-version = "0.5.0"
+version = "0.6.0"
 description = "MCP server for an Anki collection on a self-hosted sync server"
 requires-python = ">=3.15,<3.16"
 # anki tracks the sync server's ANKI_VERSION in images/anki-sync-server/Dockerfile.

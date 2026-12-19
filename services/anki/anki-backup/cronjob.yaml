@@ -28,7 +28,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: anki-backup
-              image: ghcr.io/mattclarke131/anki-mcp:0.1.0
+              image: ghcr.io/mattclarke131/anki-mcp:0.6.0
               command: ["anki-backup"]
               securityContext:
                 readOnlyRootFilesystem: true
