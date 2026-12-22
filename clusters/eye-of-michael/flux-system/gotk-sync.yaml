@@ -8,7 +8,9 @@ spec:
   interval: 1m0s
   ref:
     branch: main
-  url: https://github.com/MattClarke131/project-seeds
+  secretRef:
+    name: project-seeds-deploy-key
+  url: ssh://git@github.com/MattClarke131/project-seeds
 ---
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
