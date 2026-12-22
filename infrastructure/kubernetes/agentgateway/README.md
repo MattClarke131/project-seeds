@@ -62,6 +62,25 @@ Create these by hand, before deploying the route that needs them.
      | kubectl replace -f -
    ```
 
+## Adding a key
+Give each client its own key, so it can be revoked alone.
+
+1. On the client, generate a key and print its hash. The key stays there.
+   ```bash
+   (umask 077; openssl rand -hex 32 > ~/.agentgateway-key)
+   tr -d '\n' < ~/.agentgateway-key | shasum -a 256
+   ```
+2. With cluster admin access, register the hash under a new name. `metadata` sets its access (see [Routes](#routes)); any valid key can use `/vikunja/mcp`.
+   ```bash
+   kubectl -n agents patch secret agentgateway-api-keys --type merge \
+     -p '{"stringData":{"<name>":"{\"keyHash\":\"sha256:<hash>\",\"metadata\":{\"role\":\"jellyfin-reader\",\"anki\":\"reader\"}}"}}'
+   ```
+
+The client sends the key as `Authorization: Bearer <key>`. To revoke it:
+```bash
+kubectl -n agents patch secret agentgateway-api-keys --type json -p '[{"op":"remove","path":"/data/<name>"}]'
+```
+
 ## Checking it
 ```bash
 kubectl -n agents get gateway,httproute,agentgatewaybackend,agentgatewaypolicy
