@@ -158,9 +158,9 @@
     },
     {
       "description": "Group each OpenTofu root's provider bumps into their own single PR",
-      "matchFileNames": ["infrastructure/home-assistant/opentofu/**"],
+      "matchFileNames": ["infrastructure/snakmox/opentofu/**"],
       "matchManagers": ["terraform"],
-      "groupName": "home-assistant opentofu providers"
+      "groupName": "snakmox opentofu providers"
     },
     {
       "description": "Group each OpenTofu root's provider bumps into their own single PR. matchManagers keeps the regex-tracked headscale_version out of the group.",

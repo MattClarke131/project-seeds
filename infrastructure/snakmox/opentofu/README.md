@@ -1,18 +1,32 @@
-# snakAssistant - Home Assistant OS on Proxmox
+# snakmox
 
-OpenTofu module for provisioning a Home Assistant OS VM on `snakAssistant`.
+OpenTofu for everything running on `snakmox`, the Proxmox host formerly named
+`snakAssistant`.
 
-## Prerequisites
+| Guest | ID | Address | Purpose |
+|---|---|---|---|
+| `home-assistant` (VM) | 100 | `192.168.0.15` | Home Assistant OS |
+| `adguard` (container) | 101 | `192.168.0.53` | DNS for the house |
 
-- Proxmox installed on `snakAssistant`
-- SSH key copied to `snakAssistant`: `ssh-copy-id root@100.64.0.17`
-- Proxmox API token created (see below)
+`snakassistant.labmatt.com` points at Home Assistant, not this host, so it kept
+its name.
 
-## One-Time Bootstrap
+## Deploy
 
-These steps must be run manually before `tofu apply`.
+```bash
+cp terraform.tfvars.example terraform.tfvars
+# Fill in proxmox_token_secret and ssh_public_key
+tofu init
+tofu plan
+```
 
-### 1. Create Proxmox API Token
+**Read the plan before applying.** The first one should import
+`home_assistant`, create `adguard`, and destroy nothing. The Home Assistant VM
+has `prevent_destroy` set, so a plan that would replace it fails.
+
+State is local and git-ignored.
+
+## Proxmox API token
 
 In the Proxmox web UI at `https://100.64.0.17:8006`:
 
@@ -24,9 +38,12 @@ In the Proxmox web UI at `https://100.64.0.17:8006`:
    - User: `terraform@pve`, Token ID: `terraform-token`, Privilege Separation: **unchecked**
    - Copy the secret immediately into Bitwarden and `terraform.tfvars`
 
-### 2. Download and Import HAOS Image
+## Rebuilding Home Assistant from scratch
 
-SSH into `snakAssistant` and run:
+Only needed if the VM is lost and there is no backup to restore. Remove the
+`import` block in `home-assistant.tf` first.
+
+SSH into `snakmox` and run:
 ```bash
 # Download the HAOS image
 wget -P /tmp https://github.com/home-assistant/operating-system/releases/download/17.1/haos_ova-17.1.qcow2.xz
@@ -40,23 +57,9 @@ xz -d /tmp/haos_ova-17.1.qcow2.xz
 ```
 
 > **Note:** The disk name (`vm-100-disk-2.raw`) may differ if the VM has been reprovisioned.
-> Check with `ls /var/lib/vz/images/100/` and update `main.tf` accordingly.
-
-## Deploy
-```bash
-cp terraform.tfvars.example terraform.tfvars
-# Fill in proxmox_token_secret
-tofu init
-tofu apply
-```
+> Check with `ls /var/lib/vz/images/100/` and update `home-assistant.tf` accordingly.
 
 ## Accessing Home Assistant
 
-- Local: `http://192.168.0.11:8123`
-- Tailnet: via Tailscale add-on after first boot (see below)
-
-## Post-Boot Setup
-
-1. Complete the Home Assistant onboarding at `http://192.168.0.11:8123`
-2. Install the Tailscale add-on from the Add-on Store for remote access
-3. Configure backups to TrueNAS over Tailscale
+- Local: `http://192.168.0.15:8123`
+- Tailnet: `https://snakassistant.labmatt.com`
