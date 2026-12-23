@@ -15,9 +15,6 @@ resource "proxmox_virtual_environment_vm" "home_assistant" {
   boot_order    = ["scsi0"]
   on_boot       = true
 
-  # Never restart Home Assistant as a side effect of an apply.
-  reboot_after_update = false
-
   agent {
     enabled = true
   }
