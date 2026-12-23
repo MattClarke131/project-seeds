@@ -15,9 +15,11 @@ resource "proxmox_virtual_environment_vm" "home_assistant" {
   boot_order    = ["scsi0"]
   on_boot       = true
 
+  # Never restart Home Assistant as a side effect of an apply.
+  reboot_after_update = false
+
   agent {
     enabled = true
-    timeout = "1m"
   }
 
   cpu {
@@ -49,10 +51,6 @@ resource "proxmox_virtual_environment_vm" "home_assistant" {
     bridge      = "vmbr0"
     model       = "virtio"
     mac_address = "BC:24:11:21:C8:9F"
-  }
-
-  operating_system {
-    type = "other"
   }
 
   # Refuse any plan that would delete or replace this VM.
