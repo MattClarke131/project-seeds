@@ -17,7 +17,7 @@ see [../../../clusters/eye-of-michael/README.md](../../../clusters/eye-of-michae
 deploy step; there's no `helm upgrade` to run by hand any more.
 
 Scrape targets still need regenerating locally when the Terraform node
-inventory changes, since that step reads live `tofu output`, then commit
+inventory changes, since that step reads live `./tofu.sh output`, then commit
 the result for Flux to pick up:
 ```bash
 ./sync-prometheus-targets.sh

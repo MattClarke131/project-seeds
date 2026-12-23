@@ -1,5 +1,5 @@
 # Talos client config, rendered on demand from state (not written to disk automatically).
-# Materialize it with: tofu output -raw talosconfig > ~/.talos/config
+# Materialize it with: ./tofu.sh output -raw talosconfig > ~/.talos/config
 output "talosconfig" {
   description = "Talos client configuration (talosconfig) for the cluster"
   value       = data.talos_client_configuration.this.talos_config
