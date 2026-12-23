@@ -1,6 +1,6 @@
 locals {
   # Versions
-  kubernetes_version = "v1.37.4"
+  kubernetes_version = "v1.38.0"
   talos_version      = "v1.14.6"
   kube_vip_version   = "v1.0.1"
 
