@@ -53,6 +53,12 @@ resource "proxmox_virtual_environment_vm" "control_plane" {
   depends_on = [null_resource.upload_control_plane_iso]
 
   on_boot = true
+
+  # `clone` only matters at creation, and imported VMs have no record of it in
+  # state - without this, every imported VM would be planned for replacement.
+  lifecycle {
+    ignore_changes = [clone]
+  }
 }
 
 resource "proxmox_virtual_environment_vm" "worker" {
@@ -102,6 +108,12 @@ resource "proxmox_virtual_environment_vm" "worker" {
   depends_on = [null_resource.upload_worker_iso]
 
   on_boot = true
+
+  # `clone` only matters at creation, and imported VMs have no record of it in
+  # state - without this, every imported VM would be planned for replacement.
+  lifecycle {
+    ignore_changes = [clone]
+  }
 }
 
 # GPU passthrough for k8s-livio-w1 (see locals.gpu_passthrough_worker_key). Applied via
