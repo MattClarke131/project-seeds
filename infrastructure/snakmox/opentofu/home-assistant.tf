@@ -17,7 +17,6 @@ resource "proxmox_virtual_environment_vm" "home_assistant" {
 
   agent {
     enabled = true
-    timeout = "1m"
   }
 
   cpu {
@@ -49,10 +48,6 @@ resource "proxmox_virtual_environment_vm" "home_assistant" {
     bridge      = "vmbr0"
     model       = "virtio"
     mac_address = "BC:24:11:21:C8:9F"
-  }
-
-  operating_system {
-    type = "other"
   }
 
   # Refuse any plan that would delete or replace this VM.
