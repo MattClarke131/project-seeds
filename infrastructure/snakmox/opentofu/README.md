@@ -35,7 +35,7 @@ In the Proxmox web UI at `https://100.64.0.17:8006`:
 2. Datacenter → Permissions → Add → User Permission
    - Path: `/`, User: `terraform@pve`, Role: `Administrator`, Propagate: checked
 3. Datacenter → API Tokens → Add
-   - User: `terraform@pve`, Token ID: `terraform-token`, Privilege Separation: **unchecked**
+   - User: `terraform@pve`, Token ID: `tofu-YYYY-MM` (the current one is `tofu-2026-12`), Privilege Separation: **unchecked**
    - Copy the secret immediately into Bitwarden and `terraform.tfvars`
 
 ## Rebuilding Home Assistant from scratch
