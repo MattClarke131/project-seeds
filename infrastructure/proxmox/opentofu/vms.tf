@@ -7,6 +7,9 @@ resource "proxmox_virtual_environment_vm" "control_plane" {
   node_name   = each.value.proxmox_node
   vm_id       = each.value.vm_id
 
+  # Must match the template: it boots with UEFI, and the provider's default is seabios.
+  bios = "ovmf"
+
   # This VM's IP is static and known up front (see locals.control_plane_nodes),
   # so Terraform doesn't need the agent for IP discovery. The agent block is
   # still required: the bpg/proxmox provider only defaults agent.enabled=true
@@ -53,6 +56,14 @@ resource "proxmox_virtual_environment_vm" "control_plane" {
   depends_on = [null_resource.upload_control_plane_iso]
 
   on_boot = true
+
+  # These VMs were imported into state. `clone` only matters at creation and import
+  # can't record it - without this, every VM would be planned for replacement.
+  # efi_disk and operating_system are inherited from the template; without this,
+  # the plan would remove the EFI disk that UEFI boot needs.
+  lifecycle {
+    ignore_changes = [clone, efi_disk, operating_system]
+  }
 }
 
 resource "proxmox_virtual_environment_vm" "worker" {
@@ -62,6 +73,10 @@ resource "proxmox_virtual_environment_vm" "worker" {
   description = "Talos Worker Node"
   node_name   = each.value.proxmox_node
   vm_id       = each.value.vm_id
+
+  # Must match the template - see the control_plane resource above.
+  bios    = "ovmf"
+  machine = "q35"
 
   # See the control_plane resource above.
   agent {
@@ -102,6 +117,12 @@ resource "proxmox_virtual_environment_vm" "worker" {
   depends_on = [null_resource.upload_worker_iso]
 
   on_boot = true
+
+  # See the control_plane resource above. hostpci is set outside this resource, by
+  # null_resource.gpu_passthrough; without this, the plan would detach the GPU.
+  lifecycle {
+    ignore_changes = [clone, efi_disk, operating_system, hostpci]
+  }
 }
 
 # GPU passthrough for k8s-livio-w1 (see locals.gpu_passthrough_worker_key). Applied via

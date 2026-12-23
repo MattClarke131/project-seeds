@@ -6,7 +6,7 @@ what it sees, so the upgrade itself can be run by hand or by another tool.
 
 Usage: scripts/talos-status.py [--target v1.14.6] [--interval SECONDS] [--hold NODE ...] [--log FILE] [--once]
   --interval  seconds between redraws (default: DEFAULT_INTERVAL)
-  --target  version being upgraded to (default: from `tofu console`)
+  --target  version being upgraded to (default: from `tofu.sh console`)
   --hold    nodes cordoned on purpose, so cordon alone does not mean draining
   --log     file whose last lines show under the current node (e.g. a tee'd upgrade)
 """
@@ -42,10 +42,10 @@ def clock(secs):
 
 
 def target_version():
-    out = subprocess.run(["tofu", "console"], input="local.worker_install_image\n",
+    out = subprocess.run([str(TOFU_DIR / "tofu.sh"), "console"], input="local.worker_install_image\n",
                          capture_output=True, text=True, cwd=TOFU_DIR, timeout=120).stdout
     if not out.strip():
-        sys.exit(f"Could not read the version from tofu in {TOFU_DIR}. Run `tofu init` there, or pass --target.")
+        sys.exit(f"Could not read the version from tofu in {TOFU_DIR}. Run `./tofu.sh init` there, or pass --target.")
     return out.strip().splitlines()[-1].strip('"').rsplit(":", 1)[-1]
 
 

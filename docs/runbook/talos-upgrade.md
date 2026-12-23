@@ -11,13 +11,13 @@ Complete the [preflight checklist](preflight-checklist.md) with `--host all`, in
 1. Merge the `talos_version` bump and pull `main`.
 2. Apply it from `infrastructure/proxmox/opentofu`:
    ```bash
-   tofu apply -parallelism=1
+   ./tofu.sh apply -parallelism=1
    ```
    Expected: the plan replaces only `local_file` and `null_resource` entries (27 for nine nodes) and no `proxmox_virtual_environment_vm`. Stop if a VM appears. The apply rewrites ISO files on the Proxmox hosts. It does not touch running nodes.
 3. Print the install image for each role:
    ```bash
-   tofu console <<< local.control_plane_install_image
-   tofu console <<< local.worker_install_image
+   ./tofu.sh console <<< local.control_plane_install_image
+   ./tofu.sh console <<< local.worker_install_image
    ```
    Expected: the new version tag on both. Always upgrade with these images, not a node's current one. Each role has its own extension set (`iscsi-tools`, plus `i915` on workers), and a wrong image drops them.
 4. Optional: cache the image on every node first, one at a time.
