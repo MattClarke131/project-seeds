@@ -1,4 +1,4 @@
 proxmox_host         = "https://100.64.0.17:8006"
-proxmox_token_id     = "terraform@pve!terraform-token"
+proxmox_token_id     = "terraform@pve!tofu-2026-12"
 proxmox_token_secret = "" # Bitwarden
 ssh_public_key       = "" # contents of ~/.ssh/keys/snaknet.pub

@@ -78,7 +78,7 @@ variable "proxmox_node" {
     adguard = {
       ip_address = "192.168.0.53"
       memory_mb  = 1024
-      disk_gb    = 8
+      disk_gb    = 32
     }
   }
 }
