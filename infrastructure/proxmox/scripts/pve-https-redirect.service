@@ -1,0 +1,14 @@
+[Unit]
+Description=Redirect Tailscale HTTPS (443) to Proxmox Web UI (8006)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStartPre=-/usr/sbin/nft delete table inet pve_https_redirect
+ExecStart=/usr/sbin/nft -f /etc/nftables-pve-https.conf
+ExecStop=-/usr/sbin/nft delete table inet pve_https_redirect
+
+[Install]
+WantedBy=multi-user.target
