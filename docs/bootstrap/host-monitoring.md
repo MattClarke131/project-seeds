@@ -70,12 +70,13 @@ systemctl enable --now sata-link.timer
 
 ### Disabling SATA link power management (nicholas and razlo)
 
-Two SATA boot SSDs drop their link when waking from the power-saving state:
+Some SATA SSDs drop their link when waking from the power-saving state:
 - **nicholas `ata1`:** Phison PS3111-S11 controller, the same fault the kernel
   works around for the PNY CS900. The kernel quirk matches by model name, and
   this drive reports a generic `SATA SSD`, so it never applies.
-- **razlo `ata5`:** Samsung MZNLF192 M.2. Each reset fails in-flight writes,
-  which ZFS counts as `rpool` write errors and marks the pool DEGRADED.
+- **razlo `ata5`:** Samsung MZNLF192 M.2, the former boot SSD. It still reset
+  with power saving off, so a Micron 1300 on `ata3` now holds `rpool`. Keep the
+  setting, because it applies to every SATA port.
 
 livio boots from NVMe and does not need this. Apply it by hand:
 ```bash
