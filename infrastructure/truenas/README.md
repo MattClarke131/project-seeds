@@ -19,6 +19,11 @@ chmod +x /mnt/<pool>/scripts/*.sh
 - Schedule: Every Minute (or as desired)
 - User: root
 
+Add a second cron job the same way for disk health:
+- Command: `/mnt/<pool>/scripts/send_smart_metrics.sh`
+- Schedule: Custom, `*/2 * * * *`. graphite-exporter drops samples after 5 minutes, so keep it under that.
+- User: root (`smartctl` needs it)
+
 ## Before rebooting/updating TrueNAS
 Scale every Deployment backed by an iSCSI PVC to 0 first. Scale back to 1 once TrueNAS is reachable again. A reboot with an iSCSI session still open can force the volume's filesystem read-only, and it doesn't self-heal on its own. NFS-backed pods don't need this.
 
