@@ -16,6 +16,8 @@ proxied), grouped by target in `variables.tf`/`locals.tf`:
   over Tailscale)
 - `proxmox_nodes` → per-node Tailscale IPs (`nicholas`, `livio`, `razlo`)
   for native Proxmox ACME DNS-01 TLS
+- `snakmox` → `snakmox_ipv4` (standalone Proxmox host over Tailscale, not
+  part of the cluster above)
 
 The only reason a hostname needs an explicit record here is if it resolves
 somewhere other than the wildcard's target - a service outside the
