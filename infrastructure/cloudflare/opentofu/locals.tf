@@ -6,5 +6,6 @@ locals {
     { for h in var.tailnet_assistant_hostnames : h => var.tailnet_assistant_ipv4 },
     var.proxmox_nodes,
     { snakmox = var.snakmox_ipv4 },
+    { sleipnir = var.sleipnir_ipv4 },
   )
 }
