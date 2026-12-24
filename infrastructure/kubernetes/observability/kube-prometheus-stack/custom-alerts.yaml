@@ -162,51 +162,191 @@ spec:
               is reachable at its LoadBalancer IP (`kubectl get svc -n
               observability graphite-exporter`).
 
-    - name: custom-truenas-smart
+    - name: custom-drive-health-records
       rules:
-        # Pushed by infrastructure/truenas/scripts/send_smart_metrics.sh.
-        # Alerts on growth, not the total: a stable count on an old disk is fine.
-        - alert: TrueNASDiskReallocatedSectorsRising
+        # One name and label set (host, model, serial) per value, whichever exporter it came from:
+        # smartmon and nvme textfiles on Proxmox, send_smart_metrics.sh on sleipnir.
+        - record: drive:smartmon_info
           expr: |
-            scale_truenas_smart_reallocated_sectors
-              - min_over_time(scale_truenas_smart_reallocated_sectors[1d]) > 0
+            max by (host, disk, model, serial) (
+              label_replace(
+                label_replace(smartmon_device_info, "model", "$1", "device_model", "(.+)"),
+                "serial", "$1", "serial_number", "(.+)"
+              )
+            )
+        - record: drive:smart_healthy
+          expr: |
+            max by (host, model, serial) (
+              smartmon_device_smart_healthy * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or (nvme_critical_warning == bool 0) * on (host, device) group_left (model, serial) nvme_device_info
+              or scale_truenas_smart_healthy
+            )
+        - record: drive:reallocated_sectors
+          expr: |
+            max by (host, model, serial) (
+              (smartmon_reallocated_sector_ct_raw_value or on (host, disk) smartmon_reallocated_event_count_raw_value)
+                * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or scale_truenas_smart_reallocated_sectors
+            )
+        - record: drive:uncorrectable_errors
+          expr: |
+            max by (host, model, serial) (
+              smartmon_reported_uncorrect_raw_value * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or nvme_media_errors_total * on (host, device) group_left (model, serial) nvme_device_info
+              or scale_truenas_smart_reported_uncorrectable
+            )
+        - record: drive:pending_sectors
+          expr: |
+            max by (host, model, serial) (
+              smartmon_current_pending_sector_raw_value * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or scale_truenas_smart_pending_sectors
+            )
+        - record: drive:crc_errors
+          expr: |
+            max by (host, model, serial) (
+              smartmon_udma_crc_error_count_raw_value * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or scale_truenas_smart_crc_errors
+            )
+        - record: drive:life_used_percent
+          expr: |
+            max by (host, model, serial) (
+              (100 - min by (host, disk) ({__name__=~"smartmon_(wear_leveling_count|media_wearout_indicator)_value"}))
+                * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or (100 * nvme_percentage_used_ratio) * on (host, device) group_left (model, serial) nvme_device_info
+              or scale_truenas_smart_life_used_percent
+            )
+        - record: drive:power_on_hours
+          expr: |
+            max by (host, model, serial) (
+              smartmon_power_on_hours_raw_value * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or nvme_power_on_hours_total * on (host, device) group_left (model, serial) nvme_device_info
+              or scale_truenas_smart_power_on_hours
+            )
+        - record: drive:temperature_celsius
+          expr: |
+            max by (host, model, serial) (
+              smartmon_temperature_celsius_raw_value * on (host, disk) group_left (model, serial) drive:smartmon_info
+              or nvme_temperature_celsius * on (host, device) group_left (model, serial) nvme_device_info
+              or scale_truenas_smart_temperature_celsius
+            )
+
+    - name: custom-drive-health
+      rules:
+        # Error alerts fire on growth, not the total: a stable count on an old disk is fine.
+        - alert: DriveSmartUnhealthy
+          expr: |
+            drive:smart_healthy == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} failed its own health check."
+            description: >-
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              reports a failed SMART check or an NVMe critical warning. Plan to
+              replace it, and check `zpool status` on that host.
+        - alert: DriveReallocatedSectorsRising
+          expr: |
+            drive:reallocated_sectors - min_over_time(drive:reallocated_sectors[1d]) > 0
           for: 0m
           labels:
             severity: warning
           annotations:
-            summary: "Disk {{ $labels.serial }} on sleipnir has new bad sectors."
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} has new bad sectors."
             description: >-
-              {{ $labels.model }} {{ $labels.serial }} reallocated
-              {{ $value }} more sectors in the last day. Check
-              `zpool status sleipnir`, and plan to swap in a spare if the
-              count keeps rising. Find the disk by serial, not sdX name.
-        - alert: TrueNASDiskPendingSectors
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              reallocated {{ $value }} more sectors in the last day. Check
+              `zpool status` on that host. Plan a replacement if it keeps rising.
+        - alert: DriveUncorrectableErrorsRising
+          expr: |
+            drive:uncorrectable_errors - min_over_time(drive:uncorrectable_errors[1d]) > 0
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} has new uncorrectable errors."
+            description: >-
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              logged {{ $value }} more uncorrectable errors in the last day. Check
+              `zpool status` on that host.
+        - alert: DriveCrcErrorsRising
+          expr: |
+            drive:crc_errors - min_over_time(drive:crc_errors[1d]) > 0
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} has new connection errors."
+            description: >-
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              logged {{ $value }} more CRC errors in the last day. This usually
+              means a bad or loose data cable, not a bad drive.
+        - alert: DrivePendingSectors
           # last_over_time rides out short push gaps, which would restart `for`.
-          expr: last_over_time(scale_truenas_smart_pending_sectors[30m]) > 0
+          expr: |
+            last_over_time(drive:pending_sectors[30m]) > 0
           for: 1d
           labels:
             severity: warning
           annotations:
-            summary: "Disk {{ $labels.serial }} on sleipnir has unreadable sectors."
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} has unreadable sectors."
             description: >-
-              {{ $labels.model }} {{ $labels.serial }} has had pending
-              sectors for a day, currently {{ $value }}. Check
-              `zpool status sleipnir` and consider replacing the disk.
-        - alert: TrueNASSmartMetricsStale
-          # Compares each disk to its own past day, so it also catches one that vanished.
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              has had pending sectors for a day, currently {{ $value }}. Check
+              `zpool status` on that host and consider replacing the drive.
+        - alert: DriveWearHigh
           expr: |
-            last_over_time(scale_truenas_smart_reallocated_sectors[1d])
-              unless last_over_time(scale_truenas_smart_reallocated_sectors[30m])
+            drive:life_used_percent > 90
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} is near the end of its rated life."
+            description: >-
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              has used {{ $value }}% of its rated write life. Plan a replacement.
+        - alert: DriveTemperatureHigh
+          # NVMe drives normally run hotter than SATA ones.
+          expr: |
+            (drive:temperature_celsius unless on (serial) nvme_device_info) > 60
+            or (drive:temperature_celsius and on (serial) nvme_device_info) > 75
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} is running hot."
+            description: >-
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              is at {{ $value }}C and has run hot for 30 minutes. Check airflow and fans.
+        - alert: DriveHealthMissing
+          # Compares each drive to its own past day, so it also catches one that vanished.
+          expr: |
+            last_over_time(drive:smart_healthy[1d])
+              unless last_over_time(drive:smart_healthy[30m])
           for: 0m
           labels:
             severity: warning
           annotations:
-            summary: "No SMART data from sleipnir disk {{ $labels.serial }} for over 30 minutes."
+            summary: "Drive {{ $labels.serial }} on {{ $labels.host }} stopped reporting its health."
             description: >-
-              {{ $labels.model }} {{ $labels.serial }} stopped reporting. If
-              every disk is listed, check the send_smart_metrics.sh cron job
-              on sleipnir. If only this one is, check that the disk is still
-              attached. Expected for a day after removing a disk.
+              {{ $labels.model }} ({{ $labels.serial }}) on {{ $labels.host }}
+              has reported nothing for over 30 minutes. If all of that host's
+              drives are listed, check the host, or the send_smart_metrics.sh cron
+              job on sleipnir. If only this one is, check that it is still attached.
+              Expected for a day after removing a drive.
+        - alert: DriveHealthTextfileStale
+          # A stale textfile keeps serving its last values, so DriveHealthMissing can't see it.
+          expr: |
+            time() - node_textfile_mtime_seconds{file=~".*/(smartmon|nvme)[.]prom"} > 3600
+          for: 0m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.host }}'s drive health data hasn't updated in over an hour."
+            description: >-
+              {{ $labels.file }} on {{ $labels.host }} is stale, so its drive health
+              values are frozen. Check
+              `systemctl list-timers 'prometheus-node-exporter-*'` on that host.
 
     - name: custom-ingress-nginx
       rules:
