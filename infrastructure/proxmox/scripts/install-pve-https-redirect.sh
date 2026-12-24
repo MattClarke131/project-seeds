@@ -21,7 +21,8 @@ if [[ "${1:-}" == "--local" ]]; then
   install -m 0644 "$NFT_SRC" /etc/nftables-pve-https.conf
   install -m 0644 "$UNIT_SRC" /etc/systemd/system/pve-https-redirect.service
   systemctl daemon-reload
-  systemctl enable --now pve-https-redirect.service
+  systemctl enable pve-https-redirect.service
+  systemctl restart pve-https-redirect.service
   nft list table inet pve_https_redirect
   exit 0
 fi
@@ -35,5 +36,5 @@ for host in "${HOSTS[@]}"; do
   echo "=== Installing pve-https-redirect on $host ==="
   scp -q "$NFT_SRC" "$host:/etc/nftables-pve-https.conf"
   scp -q "$UNIT_SRC" "$host:/etc/systemd/system/pve-https-redirect.service"
-  ssh "$host" 'chmod 0644 /etc/nftables-pve-https.conf /etc/systemd/system/pve-https-redirect.service && systemctl daemon-reload && systemctl enable --now pve-https-redirect.service && nft list table inet pve_https_redirect'
+  ssh "$host" 'chmod 0644 /etc/nftables-pve-https.conf /etc/systemd/system/pve-https-redirect.service && systemctl daemon-reload && systemctl enable pve-https-redirect.service && systemctl restart pve-https-redirect.service && nft list table inet pve_https_redirect'
 done
