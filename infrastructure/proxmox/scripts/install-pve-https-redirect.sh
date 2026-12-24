@@ -22,7 +22,6 @@ if [[ "${1:-}" == "--local" ]]; then
   install -m 0644 "$UNIT_SRC" /etc/systemd/system/pve-https-redirect.service
   systemctl daemon-reload
   systemctl enable pve-https-redirect.service
-  # restart, not `enable --now`: that skips an already active unit, so a changed rule would not load
   systemctl restart pve-https-redirect.service
   nft list table inet pve_https_redirect
   exit 0
