@@ -9,6 +9,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - dashboards/cnpg-postgres-overview.yaml
+  - dashboards/drive-health.yaml
   - dashboards/etcd-overview.yaml
   - dashboards/flux-cluster.yaml
   - dashboards/ingress-nginx-overview.yaml
