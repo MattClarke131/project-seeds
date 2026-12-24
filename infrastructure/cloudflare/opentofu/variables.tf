@@ -107,13 +107,18 @@ variable "tailnet_assistant_hostnames" {
   ]
 }
 
+variable "snakmox_ipv4" {
+  description = "Tailscale IP of snakmox, the standalone Proxmox host (not part of the cluster in proxmox_nodes)"
+  type        = string
+  default     = "100.64.0.17"
+}
+
 variable "proxmox_nodes" {
-  description = "Proxmox VE node hostnames mapped to their Tailscale IPs (for native ACME DNS-01 TLS)"
+  description = "Proxmox VE cluster node hostnames mapped to their Tailscale IPs (for native ACME DNS-01 TLS)"
   type        = map(string)
   default = {
     nicholas = "100.64.0.18"
     livio    = "100.64.0.11"
     razlo    = "100.64.0.13"
-    snakmox  = "100.64.0.17"
   }
 }
