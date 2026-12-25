@@ -43,11 +43,12 @@ locals {
 
       # cp gets priority CPU shares over workers under contention - see nicholas above (issue #140).
       control_plane = {
-        ip_address   = "10.0.10.40"
-        mac_address  = "BC:24:11:B2:B0:8C"
-        cores        = 4
-        memory_mb    = 4096
-        datastore_id = "local-zfs"
+        ip_address  = "10.0.10.40"
+        mac_address = "BC:24:11:B2:B0:8C"
+        cores       = 4
+        memory_mb   = 4096
+        # Dedicated zpool on its own drive, isolated from worker disk I/O (issue #530).
+        datastore_id = "livio-etcd"
         disk_size_gb = 50
         cpu_units    = 4096
       }

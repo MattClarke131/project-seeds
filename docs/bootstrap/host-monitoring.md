@@ -68,7 +68,7 @@ systemctl daemon-reload
 systemctl enable --now sata-link.timer
 ```
 
-### Disabling SATA link power management (nicholas and razlo)
+### Disabling SATA link power management
 
 Some SATA SSDs drop their link when waking from the power-saving state:
 - **nicholas `ata1`:** Phison PS3111-S11 controller, the same fault the kernel
@@ -78,7 +78,8 @@ Some SATA SSDs drop their link when waking from the power-saving state:
   with power saving off, so a Micron 1300 on `ata3` now holds `rpool`. Keep the
   setting, because it applies to every SATA port.
 
-livio boots from NVMe and does not need this. Apply it by hand:
+livio boots from NVMe, but its etcd disk is a SATA SSD (Samsung 850 EVO), so it has
+the setting as a precaution. Apply it by hand on each Proxmox host:
 ```bash
 cp 90-sata-lpm.rules /etc/udev/rules.d/
 udevadm control --reload
