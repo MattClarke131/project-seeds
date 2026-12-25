@@ -45,6 +45,12 @@ data:
             assign_scores_to:
               - name: HD Bluray + WEB
                 score: -500
+          # Without an HDR10 fallback, players lacking Profile 5 support force a transcode.
+          - trash_ids:
+              - 923b6abef9b17f937fab56cfcf89e1f1  # DV (w/o HDR fallback)
+            assign_scores_to:
+              - name: HD Bluray + WEB
+                score: -10000
           # TRaSH defaults: a repack outranks its original, but never outweighs the x265/x264 gap.
           - trash_ids:
               - e7718d7a3ce595f289bfee26adc178f5  # Repack/Proper
@@ -118,6 +124,12 @@ data:
             assign_scores_to:
               - name: WEB-1080p
                 score: -500
+          # Without an HDR10 fallback, players lacking Profile 5 support force a transcode.
+          - trash_ids:
+              - 9b27ab6498ec0f31a3353992e19434ca  # DV (w/o HDR fallback)
+            assign_scores_to:
+              - name: WEB-1080p
+                score: -10000
           # TRaSH defaults: a repack outranks its original, but never outweighs the x265/x264 gap.
           - trash_ids:
               - ec8fa7296b64e8cd390a1600981f3923  # Repack/Proper
@@ -171,6 +183,12 @@ data:
             assign_scores_to:
               - name: "[Anime] Remux-1080p"
                 score: -500
+          # Without an HDR10 fallback, players lacking Profile 5 support force a transcode.
+          - trash_ids:
+              - 9b27ab6498ec0f31a3353992e19434ca  # DV (w/o HDR fallback)
+            assign_scores_to:
+              - name: "[Anime] Remux-1080p"
+                score: -10000
           # TRaSH anime defaults: a repack outranks its original, but never outweighs the x265/x264 gap.
           - trash_ids:
               - ec8fa7296b64e8cd390a1600981f3923  # Repack/Proper
