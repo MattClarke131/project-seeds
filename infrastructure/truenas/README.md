@@ -32,6 +32,36 @@ Find the current list:
 kubectl get pvc -A -o json | jq -r '.items[] | select(.spec.storageClassName=="truenas-iscsi") | "\(.metadata.namespace)/\(.metadata.name)"'
 ```
 
+## Boot drive
+
+sleipnir boots from the `boot-pool` ZFS pool, separate from the data pool.
+
+| Drive | Serial | Location |
+|---|---|---|
+| Samsung 850 EVO 120 GB | `S21WNXAH154519L` | Optical bay, in a SATA caddy |
+
+**Back up the config** after every settings change: System > Advanced Settings >
+Manage Configuration > Download File, with "Export Password Secret Seed" ticked.
+It contains the pool encryption key, so store it encrypted and away from sleipnir.
+
+**Replace a working boot drive** (no reinstall):
+1. Connect the new drive. Shut down first if it goes in the optical bay.
+2. If it is a used SSD, clear it first. This erases it, so check the serial:
+   `sudo blkdiscard -f -v /dev/disk/by-id/<drive>`. A full SSD that was never
+   trimmed took about 900 ms per write here, and 0.2 ms after clearing.
+3. Attach it to the boot pool under System > Boot. This also erases the drive.
+4. Wait for the resilver to finish with 0 errors.
+5. Restart and confirm that sleipnir boots from the new drive.
+6. Detach the old drive.
+
+**Recover from a dead boot drive:**
+1. Slide the data drives out so the installer can't select them.
+2. Install the same TrueNAS release that the config came from, or a later patch of it.
+3. Shut down, push the data drives back in, and start up.
+4. Upload the saved config. It restores the pool key, shares, and users, but not
+   `truenas_admin`'s SSH key.
+5. If the data pool is missing, use Import Pool, never Create Pool.
+
 ## ZFS snapshot policy (sleipnir/k8s)
 
 Protects against write mistakes (bad rollout, corrupted upgrade, wrong
