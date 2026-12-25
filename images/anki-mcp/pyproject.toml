@@ -1,6 +1,6 @@
 [project]
 name = "anki-mcp"
-version = "0.2.0"
+version = "0.3.0"
 description = "MCP server for an Anki collection on a self-hosted sync server"
 requires-python = ">=3.14,<3.15"
 # anki tracks the sync server's ANKI_VERSION in images/anki-sync-server/Dockerfile.
@@ -23,6 +23,10 @@ dev = [
 [build-system]
 requires = ["uv_build>=0.10,<0.14"]
 build-backend = "uv_build"
+
+[tool.uv]
+# orjson has unfixed security advisories; anki falls back to the standard json module without it.
+exclude-dependencies = ["orjson"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
