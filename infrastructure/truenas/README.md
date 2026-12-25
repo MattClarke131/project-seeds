@@ -34,16 +34,11 @@ kubectl get pvc -A -o json | jq -r '.items[] | select(.spec.storageClassName=="t
 
 ## Boot drive
 
-sleipnir boots from the `boot-pool` ZFS mirror, separate from the data pool.
+sleipnir boots from the `boot-pool` ZFS pool, separate from the data pool.
 
 | Drive | Serial | Location |
 |---|---|---|
-| Samsung 850 EVO 120 GB (main) | `S21WNXAH154519L` | Optical bay, in a SATA caddy |
-| Verbatim USB stick 64 GB (fallback) | `0721374E00277989` | Rear USB port |
-
-The stick keeps sleipnir running if the SSD fails. Two others of the same model
-returned corrupted data, so replace or detach it at the first checksum error. The
-TrueNAS warning about USB devices in `boot-pool` is expected.
+| Samsung 850 EVO 120 GB | `S21WNXAH154519L` | Optical bay, in a SATA caddy |
 
 **Back up the config** after every settings change: System > Advanced Settings >
 Manage Configuration > Download File, with "Export Password Secret Seed" ticked.
