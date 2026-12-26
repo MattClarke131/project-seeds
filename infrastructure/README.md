@@ -13,10 +13,7 @@ Each `opentofu/` directory here is its own OpenTofu root.
 `tofu.sh` reads secrets from the macOS Keychain, then runs `tofu`. State is
 encrypted before upload, so R2 never sees plaintext.
 
-Roots link to the settings in `shared/`:
-
-- `encryption.tf` encrypts state and plans.
-- `backend.tf` stores state in R2, under the root's `state_name`.
+Each root's `state.tf` holds its encryption and storage settings.
 
 ## R2 setup
 
