@@ -9,10 +9,7 @@ Use `./tofu.sh` instead of `tofu` here: it reads the passphrase from the macOS
 Keychain, then runs `tofu` with whatever arguments you gave it. Plain `tofu`
 fails with `This state file is encrypted`.
 
-On a new Mac, copy the passphrase from Bitwarden into the Keychain (it prompts):
-```bash
-security add-generic-password -a "$USER" -s tofu-proxmox-state -w
-```
+On a new Mac, [add the passphrase to the Keychain](../../README.md#keychain-setup).
 
 The state is a local, gitignored file. Keep `terraform.tfstate` backed up, and the
 passphrase in Bitwarden: one is useless without the other.

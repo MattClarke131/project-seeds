@@ -89,7 +89,7 @@ cluster_name         = "eye-of-michael"
 ```
 `terraform.tfvars` is gitignored as it contains secrets
 
-2. Set up the state passphrase ([instructions](/infrastructure/proxmox/opentofu/README.md#state-encryption)).
+2. Set up the state passphrase ([instructions](/infrastructure/README.md#keychain-setup)).
    Commands here use the `./tofu.sh` wrapper, because the state is encrypted.
 
 3. Init OpenTofu

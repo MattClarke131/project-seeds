@@ -16,15 +16,16 @@ its name.
 ```bash
 cp terraform.tfvars.example terraform.tfvars
 # Fill in proxmox_token_secret and ssh_public_key
-tofu init
-tofu plan
+./tofu.sh init
+./tofu.sh plan
 ```
 
 **Read the plan before applying.** The first one should import
 `home_assistant`, create `adguard`, and destroy nothing. The Home Assistant VM
 has `prevent_destroy` set, so a plan that would replace it fails.
 
-State is local and git-ignored.
+State is encrypted and stored in Cloudflare R2. Set up the Keychain first
+([instructions](../../README.md#keychain-setup)).
 
 ## Proxmox API token
 
@@ -51,7 +52,7 @@ wget -P /tmp https://github.com/home-assistant/operating-system/releases/downloa
 # Decompress
 xz -d /tmp/haos_ova-17.1.qcow2.xz
 
-# Import into VM (run after tofu apply creates the VM)
+# Import into VM (run after ./tofu.sh apply creates the VM)
 /usr/sbin/qm importdisk 100 /tmp/haos_ova-17.1.qcow2 local
 /usr/sbin/qm set 100 --scsihw virtio-scsi-pci --scsi0 local:100/vm-100-disk-2.raw,discard=on
 ```
