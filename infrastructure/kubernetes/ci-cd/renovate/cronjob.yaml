@@ -27,7 +27,7 @@ spec:
               type: RuntimeDefault
           containers:
             - name: renovate
-              image: renovate/renovate:44.264.1
+              image: renovate/renovate:45.44.3
               # Renovate exits 0 even when it rejects renovate.json, so fail the Job unless the run reports "done".
               # "args" keeps the image's entrypoint, which sets up the tool installer.
               args:
