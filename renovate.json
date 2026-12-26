@@ -117,8 +117,8 @@
   ],
   "packageRules": [
     {
-      "description": "Our own images reuse their version tag on rebuilds, so pin the digest.",
-      "matchPackageNames": ["ghcr.io/mattclarke131/anki-sync-server", "ghcr.io/mattclarke131/anki-mcp"],
+      "description": "The sync server image reuses its version tag on rebuilds, so pin the digest. anki-mcp gets a new version for every change instead.",
+      "matchPackageNames": ["ghcr.io/mattclarke131/anki-sync-server"],
       "pinDigests": true
     },
     {

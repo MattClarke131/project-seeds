@@ -19,6 +19,16 @@ def test_anki_library_matches_sync_server():
     assert f"anki=={server_version}" in dependencies
 
 
+def test_manifests_run_this_version():
+    version = tomllib.loads((PACKAGE / "pyproject.toml").read_text())["project"]["version"]
+    images = [
+        image
+        for path in (REPO / "services/anki").rglob("*.yaml")
+        for image in re.findall(r"image: (ghcr\.io/mattclarke131/anki-mcp\S*)", path.read_text())
+    ]
+    assert set(images) == {f"ghcr.io/mattclarke131/anki-mcp:{version}"}
+
+
 def test_every_tool_has_an_integration_test(tmp_path):
     marked = set()
     for path in (PACKAGE / "tests/integration").glob("test_*.py"):

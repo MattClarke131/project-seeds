@@ -23,7 +23,7 @@ spec:
           matchExpressions:
             - >-
               apiKey.anki == "reader" && mcp.tool.name in [
-                "list_decks"
+                "list_decks", "search_notes", "get_notes", "list_note_types", "list_tags"
               ]
 ---
 apiVersion: gateway.networking.k8s.io/v1
