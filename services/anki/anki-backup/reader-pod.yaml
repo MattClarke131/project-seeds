@@ -1,0 +1,43 @@
+# Applied by hand to copy a backup out; see README.md. Delete it after, or the next backup can't mount the volume.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: anki-backup-reader
+  namespace: anki
+  labels:
+    app: anki-backup
+spec:
+  restartPolicy: Never
+  automountServiceAccountToken: false
+  activeDeadlineSeconds: 3600
+  securityContext:
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    runAsNonRoot: true
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: reader
+      image: ghcr.io/mattclarke131/anki-mcp:0.6.0
+      command: ["sleep", "3600"]
+      securityContext:
+        readOnlyRootFilesystem: true
+        allowPrivilegeEscalation: false
+        capabilities:
+          drop: ["ALL"]
+      volumeMounts:
+        - name: backup
+          mountPath: /backup
+          readOnly: true
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+        limits:
+          cpu: 100m
+          memory: 64Mi
+  volumes:
+    - name: backup
+      persistentVolumeClaim:
+        claimName: anki-backups

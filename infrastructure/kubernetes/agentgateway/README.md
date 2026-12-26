@@ -19,7 +19,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 | `/grafana/mcp` | [grafana-mcp](../observability/grafana-mcp/README.md), with its own Secret steps | Keys with `"grafana": "reader"`: read-only Prometheus and Loki tools |
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
 | `/jellyfin/mcp` | [jellyfin-mcp](../../../services/jellyfin/jellyfin-mcp/README.md) | Keys with role `jellyfin-reader`: nine read-only tools |
-| `/anki/mcp` | [anki-mcp](../../../services/anki/anki-mcp/README.md), with its own Secret step | Keys with `"anki": "reader"`: read-only deck, note, note type and tag tools. Keys with `"anki": "editor"` can also add decks and notes |
+| `/anki/mcp` | [anki-mcp](../../../services/anki/anki-mcp/README.md), with its own Secret step | Keys with `"anki": "reader"`: read-only deck, note, note type and tag tools. Keys with `"anki": "editor"` can also add, edit and delete decks, notes and tags |
 
 A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
@@ -90,4 +90,4 @@ curl -s -o /dev/null -w '%{http_code}\n' https://agents.labmatt.com/vikunja/mcp
 
 With a key that has the `jellyfin-reader` role, `tools/list` on `/jellyfin/mcp` shows nine tools, without `jellyfin_libraries` or `jellyfin_download_link`.
 
-With a key that has `"anki": "reader"`, `tools/list` on `/anki/mcp` shows five tools: `list_decks`, `search_notes`, `get_notes`, `list_note_types` and `list_tags`. A key with `"anki": "editor"` also sees `create_deck` and `add_notes`.
+With a key that has `"anki": "reader"`, `tools/list` on `/anki/mcp` shows five tools: `list_decks`, `search_notes`, `get_notes`, `list_note_types` and `list_tags`. A key with `"anki": "editor"` also sees eight write tools: `create_deck`, `add_notes`, `update_note`, `delete_notes`, `rename_deck`, `delete_deck`, `add_tags` and `remove_tags`.

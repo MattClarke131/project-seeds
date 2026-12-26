@@ -11,7 +11,9 @@ from anki_mcp.server import build_server
 
 # Every tool the server offers. Adding or removing one means updating this list and the gateway allowlist.
 READ_TOOLS = {"list_decks", "search_notes", "get_notes", "list_note_types", "list_tags"}
-WRITE_TOOLS = {"create_deck", "add_notes"}
+ADD_TOOLS = {"create_deck", "add_notes", "add_tags"}
+DESTRUCTIVE_TOOLS = {"update_note", "delete_notes", "rename_deck", "delete_deck", "remove_tags"}
+WRITE_TOOLS = ADD_TOOLS | DESTRUCTIVE_TOOLS
 EXPECTED_TOOLS = READ_TOOLS | WRITE_TOOLS
 
 GATEWAY_BACKEND = Path(__file__).parents[3] / "infrastructure/kubernetes/agentgateway/gateway/anki-mcp.yaml"
@@ -36,9 +38,11 @@ def test_tool_list(store):
     assert tool_names(build_server(store)) == EXPECTED_TOOLS
 
 
-def test_only_read_tools_are_marked_read_only(store):
+def test_tools_are_marked_read_only_or_destructive(store):
+    """Clients use these hints to decide when to ask the user."""
     tools = asyncio.run(build_server(store).list_tools())
     assert {tool.name for tool in tools if tool.annotations.read_only_hint} == READ_TOOLS
+    assert {tool.name for tool in tools if tool.annotations.destructive_hint} == DESTRUCTIVE_TOOLS
 
 
 def test_gateway_allowlist_matches_tool_list():
@@ -198,3 +202,134 @@ def test_add_notes_needs_a_normal_deck(store):
         call(store, "add_notes", deck_id=filtered, notes=[basic("hola")])
     with pytest.raises(ToolError, match="No deck with ID 42"):
         call(store, "add_notes", deck_id=42, notes=[basic("hola")])
+
+
+@pytest.fixture
+def spanish(store):
+    """Three notes: hola and adiós in Spanish, hablar in Spanish::Verbs."""
+    with store.synced() as col:
+        ids = {
+            "hola": add_note(col, "Spanish", "hola", "hello", tags=["greeting"]).id,
+            "adiós": add_note(col, "Spanish", "adiós", "goodbye", tags=["greeting"]).id,
+            "hablar": add_note(col, "Spanish::Verbs", "hablar", "to speak", tags=["verb", "verb::regular"]).id,
+        }
+    return ids
+
+
+def deck_ids(store):
+    return {d["name"]: d["id"] for d in call(store, "list_decks")["decks"]}
+
+
+def test_update_note_changes_only_the_given_fields(store, spanish):
+    note = call(store, "update_note", id=spanish["hola"], fields={"Back": "hi"})
+    assert note["fields"] == {"Front": "hola", "Back": "hi"}
+    assert note == call(store, "get_notes", ids=[spanish["hola"]])["notes"][0]
+    assert note["tags"] == ["greeting"]
+
+
+@pytest.mark.parametrize(
+    ("fields", "message"),
+    [
+        ({"Front": "adiós"}, "same Front"),
+        ({"Front": ""}, "Front is empty"),
+        ({"Frnt": "x"}, "no field Frnt"),
+        ({}, "at least 1"),
+    ],
+)
+def test_update_note_refuses_bad_content(store, spanish, fields, message):
+    with pytest.raises(ToolError, match=message):
+        call(store, "update_note", id=spanish["hola"], fields=fields)
+    assert call(store, "get_notes", ids=[spanish["hola"]])["notes"][0]["fields"] == {"Front": "hola", "Back": "hello"}
+
+
+def test_update_note_can_edit_an_existing_duplicate(store, spanish):
+    call(store, "update_note", id=spanish["hola"], fields={"Front": "adiós"}, allow_duplicates=True)
+    assert call(store, "update_note", id=spanish["hola"], fields={"Back": "bye"})["fields"]["Back"] == "bye"
+
+
+def test_delete_notes_reports_what_it_deleted(store, spanish):
+    result = call(store, "delete_notes", ids=[spanish["hola"], spanish["hola"], spanish["hablar"]])
+    assert [note["preview"] for note in result["notes"]] == ["hola", "hablar"]
+    assert result["deleted_cards"] == 2
+    assert call(store, "search_notes", query="")["total"] == 1
+
+
+def test_delete_notes_deletes_nothing_if_an_id_is_missing(store, spanish):
+    with pytest.raises(ToolError, match="No note with ID 42"):
+        call(store, "delete_notes", ids=[spanish["hola"], 42])
+    assert call(store, "search_notes", query="")["total"] == 3
+
+
+def test_rename_deck_takes_subdecks_along(store, spanish):
+    deck = call(store, "rename_deck", deck_id=deck_ids(store)["Spanish"], name="Languages::Spanish")
+    assert deck["name"] == "Languages::Spanish"
+    assert list(deck_ids(store)) == ["Languages", "Languages::Spanish", "Languages::Spanish::Verbs"]
+
+
+def test_rename_deck_can_change_case(store, spanish):
+    assert call(store, "rename_deck", deck_id=deck_ids(store)["Spanish"], name="SPANISH")["name"] == "SPANISH"
+
+
+def test_rename_deck_refuses_a_taken_name(store, spanish):
+    with pytest.raises(ToolError, match="already exists"):
+        call(store, "rename_deck", deck_id=deck_ids(store)["Spanish"], name="spanish::verbs")
+
+
+def test_delete_deck_asks_before_deleting_cards(store, spanish):
+    deck_id = deck_ids(store)["Spanish"]
+    with pytest.raises(ToolError, match="Spanish and its subdecks have 3 card"):
+        call(store, "delete_deck", deck_id=deck_id)
+    assert call(store, "search_notes", query="")["total"] == 3
+    result = call(store, "delete_deck", deck_id=deck_id, delete_cards=True)
+    assert result == {"decks": ["Spanish", "Spanish::Verbs"], "deleted_cards": 3}
+    assert call(store, "search_notes", query="")["total"] == 0
+
+
+def test_delete_deck_removes_an_empty_deck(store):
+    deck = call(store, "create_deck", name="Empty")
+    assert call(store, "delete_deck", deck_id=deck["id"]) == {"decks": ["Empty"], "deleted_cards": 0}
+
+
+def test_delete_deck_keeps_a_filtered_decks_cards(store, spanish):
+    with store.synced() as col:
+        filtered = col.decks.new_filtered("Cram")
+        deck = col.decks.get(filtered)
+        deck["terms"] = [["deck:Spanish", 100, 0]]
+        col.decks.save(deck)
+        col.sched.rebuild_filtered_deck(filtered)
+        assert col.decks.card_count(filtered, include_subdecks=False) == 3
+    assert call(store, "delete_deck", deck_id=filtered)["deleted_cards"] == 0
+    assert call(store, "search_notes", query="deck:Spanish")["total"] == 3
+
+
+def test_delete_deck_refuses_the_default_deck(store):
+    with pytest.raises(ToolError, match="always keeps the Default deck"):
+        call(store, "delete_deck", deck_id=1, delete_cards=True)
+
+
+def test_tags_change_only_the_given_notes(store, spanish):
+    ids = [spanish["hola"], spanish["hablar"]]
+    assert call(store, "add_tags", note_ids=ids, tags=["a_b", "greeting"]) == {"changed_notes": 2}
+    assert call(store, "add_tags", note_ids=ids, tags=["a_b"]) == {"changed_notes": 0}
+    assert call(store, "search_notes", query="tag:greeting")["total"] == 3
+    assert call(store, "remove_tags", note_ids=ids, tags=["greeting"]) == {"changed_notes": 2}
+    assert call(store, "search_notes", query="tag:greeting")["total"] == 1
+
+
+def test_tag_tools_accept_a_repeated_note(store, spanish):
+    ids = [spanish["hola"], spanish["hola"]]
+    assert call(store, "add_tags", note_ids=ids, tags=["new"]) == {"changed_notes": 1}
+    assert call(store, "remove_tags", note_ids=ids, tags=["new"]) == {"changed_notes": 1}
+
+
+def test_remove_tags_removes_child_tags_but_not_lookalikes(store, spanish):
+    call(store, "add_tags", note_ids=[spanish["hablar"]], tags=["a_b", "aXb", "verbose"])
+    call(store, "remove_tags", note_ids=[spanish["hablar"]], tags=["verb", "a_b"])
+    assert call(store, "get_notes", ids=[spanish["hablar"]])["notes"][0]["tags"] == ["aXb", "verbose"]
+
+
+@pytest.mark.parametrize("tool", ["add_tags", "remove_tags"])
+def test_tag_tools_change_nothing_if_a_note_is_missing(store, spanish, tool):
+    with pytest.raises(ToolError, match="No note with ID 42"):
+        call(store, tool, note_ids=[spanish["hola"], 42], tags=["greeting", "new"])
+    assert call(store, "get_notes", ids=[spanish["hola"]])["notes"][0]["tags"] == ["greeting"]

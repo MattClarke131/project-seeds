@@ -1,4 +1,4 @@
-# Only the internal Gateway and anki-mcp may connect, and the server may call nothing.
+# Only the internal Gateway, anki-mcp and anki-backup may connect, and the server may call nothing.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -20,6 +20,8 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app: anki-mcp
+        - matchLabels:
+            app: anki-backup
       toPorts:
         - ports:
             - port: "8080"
