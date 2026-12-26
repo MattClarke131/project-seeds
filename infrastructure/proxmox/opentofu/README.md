@@ -5,17 +5,12 @@ OpenTofu configuration for provisioning Talos Linux VMs on Proxmox cluster.
 ## State encryption
 
 The state holds the cluster's private keys, so it is encrypted with a passphrase.
-Use `./tofu.sh` instead of `tofu` here: it reads the passphrase from the macOS
-Keychain, then runs `tofu` with whatever arguments you gave it. Plain `tofu`
-fails with `This state file is encrypted`.
+Use `./tofu.sh` instead of `tofu` here: it reads the secrets from the macOS
+Keychain, then runs `tofu` with whatever arguments you gave it.
 
-On a new Mac, copy the passphrase from Bitwarden into the Keychain (it prompts):
-```bash
-security add-generic-password -a "$USER" -s tofu-proxmox-state -w
-```
-
-The state is a local, gitignored file. Keep `terraform.tfstate` backed up, and the
-passphrase in Bitwarden: one is useless without the other.
+The state is stored in Cloudflare R2. On a new Mac, set up the Keychain first
+([instructions](../../README.md#keychain-setup)). Keep the passphrase in Bitwarden:
+the state is useless without it.
 
 ## Provisioning
 
