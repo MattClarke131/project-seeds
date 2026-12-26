@@ -4,6 +4,7 @@ Syncs Anki desktop, AnkiDroid and AnkiMobile at https://anki.labmatt.com/. There
 
 - **Exposure:** LAN and tailnet only, through the internal Gateway. There is no Pangolin blueprint.
 - **Image:** built from `images/anki-sync-server` and published to GHCR by GitHub Actions.
+- **AI access:** [anki-mcp](anki-mcp/README.md) syncs the same collection, with a key derived from this login. Recreate that key if you change the password.
 - **State:** the `anki-data` PVC. Nothing backs it up yet, but every synced device holds a copy.
 
 ## Secret
