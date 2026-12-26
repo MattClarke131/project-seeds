@@ -12,7 +12,8 @@ pyproject.toml, uv.lock        # dependencies; anki matches the sync server's AN
 src/anki_mcp/config.py         # environment settings and the session key derivation
 src/anki_mcp/redact.py         # masks the key in returned errors and logs
 src/anki_mcp/collection.py     # local collection, sync and full sync choices
-src/anki_mcp/server.py         # tools, /health and the HTTP entry point
+src/anki_mcp/server.py         # registers tools, /health and the HTTP entry point
+src/anki_mcp/tools/            # one module per topic: decks, notes, note types, tags
 tests/                         # unit tests; also check the gateway allowlist and Anki version
 tests/integration/             # real sync clients against a real sync server
 ```
@@ -49,4 +50,6 @@ ANKI_COLLECTION_DIR="$(mktemp -d)" PORT=18081 uv run anki-mcp
 Add it to `EXPECTED_TOOLS` in `tests/test_tools.py` and to the allowlist in `infrastructure/kubernetes/agentgateway/gateway/anki-mcp.yaml`, and give it an integration test marked `@pytest.mark.tool("<name>")`. The tests fail until all three match the server.
 
 ## Releases
-GitHub Actions runs the unit tests and the integration tests on every PR and publishes `ghcr.io/mattclarke131/anki-mcp:<version>` on `main`, with the version from `pyproject.toml`. Renovate pins the new digest in the Deployment, and bumps the `anki` library together with the sync server.
+GitHub Actions runs the unit tests and the integration tests on every PR and publishes `ghcr.io/mattclarke131/anki-mcp:<version>` on `main`, with the version from `pyproject.toml`. Renovate bumps the `anki` library together with the sync server.
+
+Bump the version in `pyproject.toml`, `uv.lock` and the manifests in `services/anki` with every change to the image, including Renovate's. Nodes don't pull a tag they already have, so a reused version never deploys. CI checks this.

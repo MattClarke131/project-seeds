@@ -4,43 +4,24 @@ import logging
 
 import uvicorn
 from mcp.server.mcpserver import MCPServer
-from mcp.server.mcpserver.exceptions import ToolError
-from mcp_types import ToolAnnotations
-from pydantic import BaseModel, Field
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
-from anki_mcp.collection import AnkiStore, SyncClient, SyncFailed
+from anki_mcp.collection import AnkiStore, SyncClient
 from anki_mcp.config import Settings
 from anki_mcp.redact import RedactingFormatter
+from anki_mcp.tools import decks, note_types, notes, tags
 
-READ_ONLY = ToolAnnotations(read_only_hint=True)
-
-
-class Deck(BaseModel):
-    id: int = Field(description="Anki's deck ID")
-    name: str = Field(description="Full deck name. Subdecks join levels with ::")
-
-
-class DeckList(BaseModel):
-    decks: list[Deck]
+TOOL_MODULES = (decks, notes, note_types, tags)
 
 
 def build_server(store: AnkiStore) -> MCPServer:
     mcp = MCPServer(
         name="anki",
-        instructions="Reads an Anki collection. Each tool syncs with the sync server first.",
+        instructions="Works on an Anki collection. Each tool syncs with the sync server first.",
     )
-
-    @mcp.tool(annotations=READ_ONLY)
-    def list_decks() -> DeckList:
-        """List every deck, after syncing with the Anki sync server."""
-        try:
-            with store.synced() as col:
-                decks = col.decks.all_names_and_ids(skip_empty_default=True)
-        except SyncFailed as e:
-            raise ToolError(str(e)) from e
-        return DeckList(decks=[Deck(id=d.id, name=d.name) for d in decks])
+    for module in TOOL_MODULES:
+        module.register(mcp, store)
 
     @mcp.custom_route("/health", methods=["GET"])
     async def health(request: Request) -> PlainTextResponse:
