@@ -119,6 +119,12 @@ variable "sleipnir_ipv4" {
   default     = "100.64.0.5"
 }
 
+variable "sleipnir_lan_ipv4" {
+  description = "LAN IP of sleipnir, for clients that must not depend on Tailscale"
+  type        = string
+  default     = "10.0.10.20"
+}
+
 variable "proxmox_nodes" {
   description = "Proxmox VE cluster node hostnames mapped to their Tailscale IPs (for native ACME DNS-01 TLS)"
   type        = map(string)

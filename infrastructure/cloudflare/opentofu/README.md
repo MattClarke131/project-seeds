@@ -19,6 +19,8 @@ proxied), grouped by target in `variables.tf`/`locals.tf`:
 - `snakmox` → `snakmox_ipv4` (standalone Proxmox host over Tailscale, not
   part of the cluster above)
 - `sleipnir` → `sleipnir_ipv4` (TrueNAS web UI over Tailscale)
+- `sleipnir-lan` → `sleipnir_lan_ipv4` (the same server by LAN IP, which works
+  without Tailscale)
 
 The only reason a hostname needs an explicit record here is if it resolves
 somewhere other than the wildcard's target - a service outside the
