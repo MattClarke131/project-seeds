@@ -7,5 +7,6 @@ locals {
     var.proxmox_nodes,
     { snakmox = var.snakmox_ipv4 },
     { sleipnir = var.sleipnir_ipv4 },
+    { sleipnir-lan = var.sleipnir_lan_ipv4 },
   )
 }
