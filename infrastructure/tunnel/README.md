@@ -3,6 +3,26 @@ https://docs.pangolin.net/self-host/quick-install
 
 ## Hetzner VPS Setup
 
+### OpenTofu
+`opentofu/` manages the server, its floating IP and its SSH key. State is encrypted and stored in Cloudflare R2. Set up the Keychain first ([instructions](../README.md#keychain-setup)).
+
+`opentofu/terraform.tfvars` (gitignored):
+```hcl
+hcloud_token   = "<Hetzner token>" # read-only is enough to plan; applying needs write
+ssh_public_key = "<public key as shown in Hetzner>"
+```
+
+```bash
+cd infrastructure/tunnel/opentofu
+./tofu.sh init
+./tofu.sh plan
+```
+
+`user_data`, `ssh_keys` and `public_net` are in `ignore_changes`, so a plain apply never replaces the server. Changes to them only take effect on a deliberate rebuild, which destroys the server first:
+```bash
+./tofu.sh apply -replace=hcloud_server.edge_proxy
+```
+
 ### Configure DNS Records
 1. Create A record for pangolin dashboard: `pangolin.labmatt.com` → Hetzner floating IP
 2. Create A records for service endpoints: `mattflix.labmatt.com` → Hetzner floating IP
