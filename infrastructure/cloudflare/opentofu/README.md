@@ -27,6 +27,9 @@ somewhere other than the wildcard's target - a service outside the
 cluster, or on a different network path. Adding one of those just means
 adding its hostname to the right set in `variables.tf`.
 
+State is encrypted and stored in Cloudflare R2. Set up the Keychain first
+([instructions](../../README.md#keychain-setup)).
+
 ## One-Time Bootstrap
 
 ### 1. Create a Cloudflare API Token
@@ -58,7 +61,7 @@ Every hostname across the `*_hostnames` sets in `variables.tf`, plus the
 Import each one before the first `apply` so it isn't destroyed/recreated:
 
 ```bash
-tofu init
+./tofu.sh init
 
 # get zone_id
 ZONE_ID=$(curl -s -X GET "https://api.cloudflare.com/client/v4/zones?name=labmatt.com" \
@@ -70,13 +73,13 @@ for h in gimme mattflix pangolin \
          snakassistant; do
   RECORD_ID=$(curl -s -X GET "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records?name=$h.labmatt.com" \
     -H "Authorization: Bearer <token>" | jq -r '.result[0].id')
-  tofu import "cloudflare_dns_record.record[\"$h\"]" "$ZONE_ID/$RECORD_ID"
+  ./tofu.sh import "cloudflare_dns_record.record[\"$h\"]" "$ZONE_ID/$RECORD_ID"
 done
 
 WILDCARD_ID=$(curl -s -G "https://api.cloudflare.com/client/v4/zones/$ZONE_ID/dns_records" \
   --data-urlencode "name=*.labmatt.com" \
   -H "Authorization: Bearer <token>" | jq -r '.result[0].id')
-tofu import cloudflare_dns_record.wildcard "$ZONE_ID/$WILDCARD_ID"
+./tofu.sh import cloudflare_dns_record.wildcard "$ZONE_ID/$WILDCARD_ID"
 ```
 
 Any hostname under `labmatt.com` not listed in one of the `*_hostnames`
@@ -86,7 +89,7 @@ does not enumerate every subdomain in the zone.
 ### 4. Verify plan is a no-op
 
 ```bash
-tofu plan
+./tofu.sh plan
 ```
 
 Should show no changes. Cloudflare's "Auto" TTL round-trips as `1`, not a
@@ -96,8 +99,8 @@ matches what's in the dashboard.
 
 ## Removing a record
 
-Delete the hostname from its `*_hostnames` set, `tofu plan` to confirm only
-that record is marked for destroy, then `tofu apply`. It then falls back to
+Delete the hostname from its `*_hostnames` set, `./tofu.sh plan` to confirm only
+that record is marked for destroy, then `./tofu.sh apply`. It then falls back to
 resolving via the wildcard record instead of disappearing from DNS
 entirely — if you need it to stop resolving altogether, that's an
 ingress-nginx/Host-header change, not a DNS change.
