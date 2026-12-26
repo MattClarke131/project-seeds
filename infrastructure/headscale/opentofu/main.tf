@@ -1,5 +1,5 @@
 resource "digitalocean_ssh_key" "homelab" {
-  name       = "tengen-macbook-pro"
+  name       = "bitwarden"
   public_key = var.ssh_public_key
 }
 
@@ -21,9 +21,9 @@ resource "digitalocean_droplet" "headscale" {
     })
   })
 
-  # user_data and image force a replacement; rebuild deliberately with -replace (see README)
+  # These force a replacement, and imports can't read them; rebuild deliberately with -replace (see README)
   lifecycle {
-    ignore_changes = [user_data, image]
+    ignore_changes = [user_data, image, ssh_keys]
   }
 }
 
@@ -31,8 +31,10 @@ resource "digitalocean_droplet" "headscale" {
 resource "digitalocean_reserved_ip" "headscale" {
   region = var.region
 
+  # The assignment below owns droplet_id; without this, a plan after import detaches the IP
   lifecycle {
     prevent_destroy = true
+    ignore_changes  = [droplet_id]
   }
 }
 

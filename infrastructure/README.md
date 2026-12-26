@@ -9,7 +9,8 @@ Each `opentofu/` directory here is its own OpenTofu root.
 | `snakmox` | R2 bucket `labmatt-tofu-snakmox` | `./tofu.sh` |
 | `proxmox` (the `gung-ho-guns` Proxmox cluster) | R2 bucket `labmatt-tofu-gung-ho-guns` | `./tofu.sh` |
 | `cloudflare` | R2 bucket `labmatt-tofu-cloudflare` | `./tofu.sh` |
-| `headscale`, `tunnel` | Not moved yet: plaintext, on the machine that ran them | `tofu` |
+| `headscale` | R2 bucket `labmatt-tofu-headscale` | `./tofu.sh` |
+| `tunnel` | R2 bucket `labmatt-tofu-tunnel` | `./tofu.sh` |
 
 `tofu.sh` reads secrets from the macOS Keychain, then runs `tofu`. State is
 encrypted before upload, so R2 never sees plaintext.
@@ -42,7 +43,7 @@ security add-generic-password -a "$USER" -s tofu-proxmox-state -w   # state pass
 security add-generic-password -a "$USER" -s tofu-r2-endpoint -w     # https://<account id>.r2.cloudflarestorage.com
 ```
 
-For each root, where `<name>` is `snakmox`, `gung-ho-guns` or `cloudflare`:
+For each root, where `<name>` is `snakmox`, `gung-ho-guns`, `cloudflare`, `headscale` or `tunnel`:
 
 ```bash
 security add-generic-password -a "$USER" -s tofu-<name>-r2-access-key-id -w

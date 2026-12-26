@@ -1,5 +1,5 @@
 resource "hcloud_ssh_key" "homelab" {
-  name       = "homelab-key"
+  name       = "bitwarden"
   public_key = var.ssh_public_key
 }
 
@@ -41,6 +41,11 @@ resource "hcloud_server" "edge_proxy" {
     - modprobe tcp_bbr
     - sysctl --system
 EOF
+
+  # Imports can't read these, so a plan would replace or change the live server; rebuild with -replace
+  lifecycle {
+    ignore_changes = [user_data, ssh_keys, public_net]
+  }
 }
 
 resource "hcloud_floating_ip" "edge_proxy" {
