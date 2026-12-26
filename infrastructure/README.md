@@ -10,8 +10,13 @@ Each `opentofu/` directory here is its own OpenTofu root.
 | `proxmox` | Encrypted, local | `./tofu.sh` |
 | `cloudflare`, `headscale`, `tunnel` | Not moved yet: plaintext, on the machine that ran them | `tofu` |
 
-`tofu.sh` reads its secrets from the macOS Keychain. It encrypts state before
-upload, so R2 never sees plaintext. A root uses R2 when it has a `backend.tf`.
+`tofu.sh` reads secrets from the macOS Keychain, then runs `tofu`. State is
+encrypted before upload, so R2 never sees plaintext.
+
+Roots link to the settings in `shared/`:
+
+- `encryption.tf` encrypts state and plans.
+- `backend.tf` stores state in R2, under the root's `state_name`.
 
 ## R2 setup
 
@@ -39,18 +44,3 @@ security add-generic-password -a "$USER" -s tofu-r2-endpoint -w           # http
 ```
 
 State is useless without the passphrase, so keep it in Bitwarden.
-
-## Move a root to R2
-
-1. Copy `snakmox/opentofu/backend.tf` into the root and change `key`.
-2. If the root has no `tofu.sh`, link it: `ln -s ../../tofu.sh tofu.sh`
-3. Copy the state. Drop the variable if the local state is already encrypted.
-   ```bash
-   TOFU_READ_PLAINTEXT_STATE=1 ./tofu.sh init -migrate-state
-   ```
-4. Confirm that the plan shows no changes:
-   ```bash
-   ./tofu.sh plan
-   ```
-5. Delete the local `terraform.tfstate` and `terraform.tfstate.backup`. Migration
-   leaves a plaintext copy in the backup file.
