@@ -18,7 +18,10 @@ TOOL_MODULES = (decks, notes, note_types, tags)
 def build_server(store: AnkiStore) -> MCPServer:
     mcp = MCPServer(
         name="anki",
-        instructions="Works on an Anki collection. Each tool syncs with the sync server first.",
+        instructions=(
+            "Works on an Anki collection. Each tool syncs with the sync server first. "
+            "A tool that changes something syncs again before it returns, so the change is saved."
+        ),
     )
     for module in TOOL_MODULES:
         module.register(mcp, store)
@@ -35,8 +38,8 @@ def main() -> None:
     logging.basicConfig(level=logging.INFO)
     for handler in logging.getLogger().handlers:
         handler.setFormatter(RedactingFormatter(settings.sync_key))
-    sync = SyncClient(settings.endpoint, settings.sync_key).sync
-    store = AnkiStore(settings.collection_dir / "collection.anki2", sync)
+    client = SyncClient(settings.endpoint, settings.sync_key)
+    store = AnkiStore(settings.collection_dir / "collection.anki2", client.sync, client.push)
     # Binding beyond localhost turns off the SDK's Host header check; the network policy limits callers instead.
     app = build_server(store).streamable_http_app(stateless_http=True, host="0.0.0.0")
     # log_config=None sends uvicorn's logs through the root handler, so the masking formatter covers them.
