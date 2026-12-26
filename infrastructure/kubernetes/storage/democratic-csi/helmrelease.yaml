@@ -62,6 +62,11 @@ spec:
 
     node:
       driver:
+        # No release tag matches this build. Keep in step with controller.driver.
+        image:
+          tag: latest@sha256:944d0e65077efbd9c1fdf23997eec8fac4b4bfb7c3de400f63e33a0a849c5ced
+          # Kubernetes defaults to Always for "latest", even with a digest.
+          pullPolicy: IfNotPresent
         # Talos's iscsi-tools extension populates /etc/iscsi, but kubelet's
         # hostPath "Directory" pre-check races it at boot - skip the check
         # (empty type) rather than the path itself.
@@ -78,6 +83,10 @@ spec:
         mountOptions: []
 
     controller:
+      driver:
+        image:
+          tag: latest@sha256:944d0e65077efbd9c1fdf23997eec8fac4b4bfb7c3de400f63e33a0a849c5ced
+          pullPolicy: IfNotPresent
       externalAttacher:
         enabled: true
       externalProvisioner:
