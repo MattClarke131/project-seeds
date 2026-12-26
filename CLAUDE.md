@@ -19,7 +19,7 @@ Include a bulleted list of changes.
 
 3. (Optional) Decisions Header
 Include a bulleted list of decisions made.
-Each decision should have a title summary and a description underneath.
+Each decision should have a title summary and a description starting on a new line underneath.
 Decisions will have a tag if necessary.
   A Tag is of the format [Tag]
   Some example tags:
