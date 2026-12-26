@@ -6,9 +6,9 @@ variable "state_passphrase" {
 
 terraform {
   backend "s3" {
-    bucket = "labmatt-tofu-state"
-    # Must be unique per root: two roots sharing a key would destroy each other's resources.
-    key          = "snakmox/terraform.tfstate"
+    # Must be unique per root: two roots sharing a bucket would destroy each other's resources.
+    bucket       = "labmatt-tofu-snakmox"
+    key          = "terraform.tfstate"
     region       = "auto"
     use_lockfile = true
 
