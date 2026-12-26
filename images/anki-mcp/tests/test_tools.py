@@ -84,7 +84,28 @@ def test_search_notes_previews_plain_text_and_counts_past_the_limit(store):
     assert result["total"] == 2
     [note] = result["notes"]
     assert set(note) == {"id", "note_type", "preview", "tags"}
-    assert note["preview"] in ("hola", "x" * 119 + "…")
+    assert note["preview"] == "hola | hello"
+    [long] = call(store, "search_notes", query="deck:Spanish", offset=1)["notes"]
+    assert long["preview"] == "x" * 119 + "…"
+
+
+def test_search_notes_pages_cover_every_match_once(store):
+    with store.synced() as col:
+        ids = [add_note(col, "Spanish", f"word {n}", "").id for n in range(5)]
+    pages = [call(store, "search_notes", query="deck:Spanish", limit=2, offset=offset) for offset in (0, 2, 4, 6)]
+    assert [note["id"] for page in pages for note in page["notes"]] == sorted(ids)
+    assert [len(page["notes"]) for page in pages] == [2, 2, 1, 0]
+    assert {page["total"] for page in pages} == {5}
+
+
+def test_search_notes_preview_explains_a_vague_sort_field(store):
+    with store.synced() as col:
+        add_note(col, "Poems", "13", "<div>First line</div><div>Second line</div>")
+        add_note(col, "Maps", '<img src="001.png">', "Portugal")
+    [poem] = call(store, "search_notes", query="deck:Poems")["notes"]
+    [image] = call(store, "search_notes", query="deck:Maps")["notes"]
+    assert poem["preview"].startswith("13 | First line")
+    assert image["preview"] == "001.png | Portugal"
 
 
 def test_search_notes_rejects_bad_syntax(store):
@@ -106,11 +127,15 @@ def test_get_notes_returns_fields_tags_and_decks(store):
     }
 
 
-def test_get_notes_names_a_missing_id(store):
-    with pytest.raises(ToolError, match="No note with ID 42"):
-        call(store, "get_notes", ids=[42])
+def test_get_notes_returns_the_rest_when_an_id_is_missing(store):
+    with store.synced() as col:
+        note = add_note(col, "Spanish", "hola", "hello")
+    result = call(store, "get_notes", ids=[42, note.id])
+    assert [n["id"] for n in result["notes"]] == [note.id]
+    assert result["missing_ids"] == [42]
 
 
-def test_get_notes_limits_ids(store):
+@pytest.mark.parametrize("ids", [[], list(range(1, 102))], ids=["none", "over 100"])
+def test_get_notes_limits_ids(store, ids):
     with pytest.raises(ToolError):
-        call(store, "get_notes", ids=list(range(1, 102)))
+        call(store, "get_notes", ids=ids)
