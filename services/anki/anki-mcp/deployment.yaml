@@ -24,7 +24,7 @@ spec:
           type: RuntimeDefault
       containers:
         - name: anki-mcp
-          image: ghcr.io/mattclarke131/anki-mcp:0.8.0
+          image: ghcr.io/mattclarke131/anki-mcp:0.8.1
           securityContext:
             readOnlyRootFilesystem: true
             allowPrivilegeEscalation: false
@@ -49,22 +49,20 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
-          # Probes run inside the container, so the network policy needs no kubelet rule on the MCP port.
-          # urlopen raises on any non-2xx status, which fails the probe. Python start-up needs the longer timeout.
+            - name: monitoring
+              containerPort: 9090
+              protocol: TCP
+          # /health also checks that the MCP port answers.
           readinessProbe:
-            exec:
-              command:
-                - python
-                - -c
-                - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=3)
+            httpGet:
+              path: /health
+              port: monitoring
             periodSeconds: 10
             timeoutSeconds: 5
           livenessProbe:
-            exec:
-              command:
-                - python
-                - -c
-                - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8080/health", timeout=3)
+            httpGet:
+              path: /health
+              port: monitoring
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5

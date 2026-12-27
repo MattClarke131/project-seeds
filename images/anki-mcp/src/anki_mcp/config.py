@@ -65,6 +65,7 @@ class Settings:
     sync_key: str = field(repr=False)
     collection_dir: Path
     port: int
+    metrics_port: int
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> "Settings":
@@ -76,4 +77,5 @@ class Settings:
             sync_key=parse_sync_key(env["ANKI_SYNC_HKEY"]),
             collection_dir=Path(env.get("ANKI_COLLECTION_DIR", "/data")),
             port=int(env.get("PORT", "8080")),
+            metrics_port=int(env.get("METRICS_PORT", "9090")),
         )

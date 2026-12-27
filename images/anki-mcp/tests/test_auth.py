@@ -50,11 +50,6 @@ def test_mcp_accepts_the_token(client):
         assert f'"{tool}"' in response.text
 
 
-def test_health_needs_no_token(client):
-    response = client.get("/health")
-    assert (response.status_code, response.text) == (200, "ok")
-
-
-@pytest.mark.parametrize("path", ["/", "/health/", "/mcp/", "/anything"])
+@pytest.mark.parametrize("path", ["/", "/health", "/metrics", "/mcp/", "/anything"])
 def test_other_paths_are_closed(client, path):
     assert client.get(path, follow_redirects=False).status_code == 401
