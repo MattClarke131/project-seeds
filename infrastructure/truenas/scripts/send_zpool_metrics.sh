@@ -8,6 +8,13 @@ DATASET_USED=$(zfs list -Hp -o used sleipnir/k8s)
 SNAPSHOT_USED=$(zfs list -t snapshot -Hp -o used -r sleipnir/k8s | awk '{sum+=$1} END{print sum+0}')
 ISCSI_DATASET_USED=$(zfs list -Hp -o used sleipnir/k8s-iscsi)
 ISCSI_SNAPSHOT_USED=$(zfs list -t snapshot -Hp -o used -r sleipnir/k8s-iscsi | awk '{sum+=$1} END{print sum+0}')
+POOL_HEALTH=$(zpool list -H -o health sleipnir)
+POOL_OK=0
+[ "$POOL_HEALTH" = "ONLINE" ] && POOL_OK=1
+# Counts pool and vdev lines as well as drives, so only zero or non-zero is meaningful.
+POOL_ERRORS=$(zpool status -p sleipnir | awk '$3 ~ /^[0-9]+$/ && $4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/ {sum+=$3+$4+$5} END{print sum+0}')
+echo "scale.truenas.zpool.healthy $POOL_OK $(date +%s)" | nc -w1 10.0.10.61 2003
+echo "scale.truenas.zpool.errors $POOL_ERRORS $(date +%s)" | nc -w1 10.0.10.61 2003
 echo "scale.truenas.zpool.used $POOL_USED $(date +%s)" | nc -w1 10.0.10.61 2003
 echo "scale.truenas.zpool.total $POOL_TOTAL $(date +%s)" | nc -w1 10.0.10.61 2003
 echo "scale.truenas.dataset.k8s.used $DATASET_USED $(date +%s)" | nc -w1 10.0.10.61 2003
