@@ -4,4 +4,5 @@ kind: Kustomization
 resources:
   - pvc.yaml
   - cronjob.yaml
+  - cronjob-monthly.yaml
   - ciliumnetworkpolicy.yaml

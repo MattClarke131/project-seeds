@@ -1,0 +1,71 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: anki-backup-monthly
+  namespace: anki
+spec:
+  schedule: "0 6 1 * *"  # an hour after the daily job, since only one pod can mount the volume (UTC)
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: anki-backup
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: anki-backup
+              image: ghcr.io/mattclarke131/anki-mcp:0.8.0
+              command: ["anki-backup"]
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              env:
+                - name: ANKI_SYNC_ENDPOINT
+                  value: http://anki-sync-server.anki.svc.cluster.local:8080/
+                - name: ANKI_SYNC_HKEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: anki-mcp-sync-key
+                      key: hkey
+                - name: ANKI_BACKUP_KEEP
+                  value: "12"
+                - name: ANKI_BACKUP_MEDIA
+                  value: "true"
+                # Separate from the daily packages, so each job prunes only its own.
+                - name: ANKI_BACKUP_DIR
+                  value: /backup/monthly
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                # Holds two copies of the collection and its media while the job runs.
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 96Mi
+                limits:
+                  cpu: 500m
+                  memory: 512Mi
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: anki-backups
+            - name: tmp
+              emptyDir: {}

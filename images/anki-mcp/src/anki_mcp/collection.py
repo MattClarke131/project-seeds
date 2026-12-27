@@ -1,6 +1,7 @@
 """The server's local copy of the collection, and syncing it with the sync server."""
 
 import threading
+import time
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager, suppress
 from enum import Enum
@@ -67,6 +68,14 @@ class SyncClient:
             mod, last_sync = col.db.first("select mod, ls from col")
             if mod != last_sync:
                 raise SyncFailed("The sync server did not take the change.")
+
+    def download_media(self, col: Collection) -> None:
+        """Fetch images and audio. For a new local copy only: media sync also sends local changes."""
+        with self._sync_errors():
+            col.sync_media(self._auth)
+            # Runs in the background. The status call raises if it failed.
+            while col.media_sync_status().active:
+                time.sleep(0.2)
 
     def _sync_changes(self, col: Collection) -> Required.ValueType:
         return col.sync_collection(self._auth, sync_media=False).required

@@ -618,6 +618,25 @@ spec:
               failing to import for 24 hours. They will not import on their
               own; see Activity > Queue in the app.
 
+    - name: custom-anki-backup
+      rules:
+        # The creation time covers a job that has never succeeded.
+        - alert: AnkiMonthlyBackupNotSucceeding
+          expr: |
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="anki", cronjob="anki-backup-monthly"}
+              or kube_cronjob_created{namespace="anki", cronjob="anki-backup-monthly"}
+            ) > 32 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "The monthly Anki backup has not succeeded for over a month."
+            description: >-
+              No recent backup includes images and audio. Older ones are kept.
+              Check the latest run with `kubectl logs -n anki job/<name>`
+              (names from `kubectl get jobs -n anki`).
+
     - name: custom-renovate
       rules:
         # Runs daily, so 26h without a success means the latest run failed, hung or never started.
