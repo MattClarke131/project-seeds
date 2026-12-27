@@ -1,0 +1,19 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: anki-mcp
+  namespace: observability
+  labels:
+    app: anki-mcp
+    release: kube-prometheus-stack
+spec:
+  namespaceSelector:
+    matchNames:
+      - anki
+  selector:
+    matchLabels:
+      app: anki-mcp
+  podMetricsEndpoints:
+    - port: monitoring
+      path: /metrics
+      interval: 30s
