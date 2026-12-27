@@ -3,7 +3,7 @@
 What's exposed through Pangolin (resources, targets, access rules) is
 tracked in git as [Blueprints](https://docs.pangolin.net/manage/blueprints):
 **one YAML file per resource** in this directory (`jellyfin.yaml`,
-`seerr.yaml`, `pangolin-test.yaml`, ...). This is the source of truth for
+`seerr.yaml`, `books-sync.yaml`, ...). This is the source of truth for
 resource/rule config - the dashboard's Settings > Blueprints page is only
 how it gets applied, never edited directly there for anything tracked here.
 
@@ -56,7 +56,7 @@ avoided entirely rather than allowed with a restart-after caveat.
 
 A single-resource apply, including one with a genuinely different
 target value, does not trigger this - confirmed directly against
-`pangolin-test` with both a hostname-only and a hostname+port change.
+a test resource with both a hostname-only and a hostname+port change.
 
 ## Blueprint schema gotchas
 
