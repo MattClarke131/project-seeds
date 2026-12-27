@@ -19,7 +19,7 @@ kubectl get crd gateways.gateway.networking.k8s.io -o yaml | grep bundle-version
 | `/grafana/mcp` | [grafana-mcp](../observability/grafana-mcp/README.md), with its own Secret steps | Keys with `"grafana": "reader"`: read-only Prometheus and Loki tools |
 | `/vikunja/mcp` | Vikunja's [built-in MCP server](https://vikunja.io/help/mcp) | Set by the Vikunja token's permissions |
 | `/jellyfin/mcp` | [jellyfin-mcp](../../../services/jellyfin/jellyfin-mcp/README.md) | Keys with role `jellyfin-reader`: nine read-only tools |
-| `/anki/mcp` | [anki-mcp](../../../services/anki/anki-mcp/README.md), with its own Secret step | Keys with `"anki": "reader"`: read-only deck, note, note type and tag tools. Keys with `"anki": "editor"` can also add, edit and delete decks, notes and tags |
+| `/anki/mcp` | [anki-mcp](../../../services/anki/anki-mcp/README.md), with its own Secret steps | Keys with `"anki": "reader"`: read-only deck, note, note type and tag tools. Keys with `"anki": "editor"` can also add, edit and delete decks, notes and tags |
 
 A new route also needs an egress rule in `gateway/networkpolicy.yaml`, and its path in `gateway/httproute-tailnet.yaml` if tailnet clients use it. In the cluster, only the internal Envoy Gateway may reach the proxy.
 
@@ -60,6 +60,12 @@ Create these by hand, before deploying the route that needs them.
    kubectl -n agents get secret agentgateway-api-keys -o json \
      | jq '.data.laptop |= (@base64d | fromjson | .metadata.anki = "reader" | tojson | @base64)' \
      | kubectl replace -f -
+   ```
+7. Copy anki-mcp's bearer token. Update both copies when rotating it.
+   ```bash
+   kubectl -n anki get secret anki-mcp-http-token -o json \
+     | jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name, namespace: "agents"}}' \
+     | kubectl create -f -
    ```
 
 ## Adding a key

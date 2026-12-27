@@ -4,11 +4,13 @@ import logging
 
 import uvicorn
 from mcp.server.mcpserver import MCPServer
+from starlette.applications import Starlette
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
+from anki_mcp.auth import RequireToken
 from anki_mcp.collection import AnkiStore, SyncClient
-from anki_mcp.config import Settings
+from anki_mcp.config import Settings, read_mcp_token
 from anki_mcp.redact import RedactingFormatter
 from anki_mcp.tools import decks, note_types, notes, tags
 
@@ -33,14 +35,20 @@ def build_server(store: AnkiStore) -> MCPServer:
     return mcp
 
 
+def build_app(store: AnkiStore, token: str) -> Starlette:
+    # Binding beyond localhost turns off the SDK's Host header check; the token stops rebinding attacks instead.
+    app = build_server(store).streamable_http_app(stateless_http=True, host="0.0.0.0")
+    app.add_middleware(RequireToken, token=token)
+    return app
+
+
 def main() -> None:
     settings = Settings.from_env()
+    token = read_mcp_token()
     logging.basicConfig(level=logging.INFO)
     for handler in logging.getLogger().handlers:
-        handler.setFormatter(RedactingFormatter(settings.sync_key))
+        handler.setFormatter(RedactingFormatter(settings.sync_key, token))
     client = SyncClient(settings.endpoint, settings.sync_key)
     store = AnkiStore(settings.collection_dir / "collection.anki2", client.sync, client.push)
-    # Binding beyond localhost turns off the SDK's Host header check; the network policy limits callers instead.
-    app = build_server(store).streamable_http_app(stateless_http=True, host="0.0.0.0")
     # log_config=None sends uvicorn's logs through the root handler, so the masking formatter covers them.
-    uvicorn.run(app, host="0.0.0.0", port=settings.port, log_config=None)
+    uvicorn.run(build_app(store, token), host="0.0.0.0", port=settings.port, log_config=None)

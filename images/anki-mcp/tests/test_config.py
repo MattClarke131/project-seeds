@@ -8,6 +8,7 @@ from anki_mcp.config import (
     parse_endpoint,
     parse_login,
     parse_sync_key,
+    read_mcp_token,
 )
 
 KEY = "a" * 40
@@ -69,3 +70,19 @@ def test_settings_name_missing_variables():
 def test_settings_repr_hides_the_key():
     settings = Settings.from_env({"ANKI_SYNC_ENDPOINT": "http://anki:8080", "ANKI_SYNC_HKEY": KEY})
     assert KEY not in repr(settings)
+
+
+def test_mcp_token_strips_a_newline():
+    assert read_mcp_token({"ANKI_MCP_TOKEN": "t" * 32 + "\n"}) == "t" * 32
+
+
+@pytest.mark.parametrize("env", [{}, *({"ANKI_MCP_TOKEN": v} for v in ("", "t" * 31, "t" * 32 + " t", "é" * 32))])
+def test_mcp_token_rejects_missing_or_weak_values_without_echoing_them(env):
+    with pytest.raises(ConfigError, match="ANKI_MCP_TOKEN must be") as error:
+        read_mcp_token(env)
+    assert not env.get("ANKI_MCP_TOKEN") or env["ANKI_MCP_TOKEN"] not in str(error.value)
+
+
+def test_settings_do_not_need_the_mcp_token():
+    """The backup job reads Settings and never gets the token."""
+    Settings.from_env({"ANKI_SYNC_ENDPOINT": "http://anki:8080", "ANKI_SYNC_HKEY": KEY})

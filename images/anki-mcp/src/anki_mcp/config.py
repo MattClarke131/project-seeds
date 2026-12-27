@@ -41,6 +41,14 @@ def parse_sync_key(value: str) -> str:
     return key
 
 
+def read_mcp_token(env: Mapping[str, str] = os.environ) -> str:
+    """The token MCP callers must send. Kept out of Settings because the backup job has no callers."""
+    token = env.get("ANKI_MCP_TOKEN", "").strip()
+    if not re.fullmatch(r"[!-~]{32,}", token):
+        raise ConfigError("ANKI_MCP_TOKEN must be at least 32 printable ASCII characters, without spaces")
+    return token
+
+
 def parse_endpoint(value: str) -> str:
     url = urlparse(value)
     if url.scheme not in ("http", "https") or not url.hostname:
