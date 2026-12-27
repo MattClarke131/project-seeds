@@ -2633,6 +2633,10 @@ data:
                           {
                             "id": "unit",
                             "value": "decbytes"
+                          },
+                          {
+                            "id": "custom.align",
+                            "value": "left"
                           }
                         ]
                       }

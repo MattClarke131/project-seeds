@@ -458,7 +458,7 @@ def r2_storage(limit):
         f"({any_of(tag(f'sum({buckets})', 'bucket', 'All buckets'), buckets)})"
         f" and on () (sum({buckets}) > {limit('8e9', 0)})",
         needs=["last_over_time(cloudflare_r2_payload_bytes[3h])"],
-        rename={"Value": "size"}, formats={"size": {"unit": "decbytes"}})
+        rename={"Value": "size"}, formats={"size": {"unit": "decbytes", "custom.align": "left"}})
 
 
 # --- Panels about the board itself. ---
