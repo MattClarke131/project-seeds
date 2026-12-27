@@ -61,7 +61,7 @@ def build_panels(red):
         return loosened if red else real
 
     return [
-        alerts(limit), backups(limit), drives(limit), host_disks(limit), nodes(limit), etcd(limit),
+        alerts(limit), backups(limit), drives(limit), host_disks(limit), nodes(limit), etcd(limit), cpu_steal(limit),
         postgres(limit), tunnel(limit), sites(limit), vpn(limit), site_errors(limit), workloads(limit),
         memory(limit), restarts(limit), flux(limit), cronjobs(limit), volumes(limit), certificates(limit),
         graphics_chip(limit), arr_apps(limit), scrape_targets(limit), versions(limit), unused_storage(limit),
@@ -193,6 +193,27 @@ def etcd(limit):
         rename={"Value #A": "minutes over 100 ms (24h)", "Value #B": "worst fsync (24h)",
                 "Value #C": "worst commit (24h)", "Value #D": "leader changes (7d)"},
         formats={"/worst/": {"unit": "ms", "decimals": 0}})
+
+
+def cpu_steal(limit):
+    def steal(role):
+        return f'(100 * avg by (hostname) (rate(node_cpu_seconds_total{{mode="steal", role="{role}"}}[5m])))'
+
+    def minutes_over(role, percent, minutes):
+        return f"5 * sum_over_time(({steal(role)} > bool {percent})[24h:5m]) >= {limit(minutes, 0)}"
+
+    # Control planes get a lower limit because etcd fails when its CPU is delayed (#125).
+    over = any_of(minutes_over("control_plane", 5, 30), minutes_over("worker", 10, 60))
+    worst = any_of(*(f"max_over_time({steal(role)}[24h:5m])" for role in ("control_plane", "worker")))
+    return Panel(
+        "steal", "VMs waiting for CPU",
+        "CPU steal: the Proxmox host is too busy to run this VM. In 24 hours, a control plane spent 30 minutes"
+        " over 5%, or a worker spent an hour over 10%. Look for the busiest VM on the same host.",
+        "**CPU steal:** in 24 hours, a control plane over 5% for 30 minutes, or a worker over 10% for an hour",
+        [over, f"({worst}) and on (hostname) ({over})"],
+        needs=[f'node_cpu_seconds_total{{mode="steal", role="{role}"}}' for role in ("control_plane", "worker")],
+        rename={"Value #A": "minutes over limit (24h)", "Value #B": "worst 5 minutes (24h)"},
+        formats={"/worst/": {"unit": "percent", "decimals": 0}})
 
 
 def postgres(limit):
