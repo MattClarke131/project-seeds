@@ -78,6 +78,26 @@ name that isn't committed to the repo:
 4. `kubectl -n observability delete configmap proxmox-overview-dev`
    (or whatever you named it) to clean up.
 
+### Changing the Needs Action dashboard
+
+`dashboards/needs_action.py` generates `dashboards/needs-action.yaml`. CI fails
+if the two do not match. Each check is one function in the script, and every
+limit has a real value and a loosened one for testing.
+
+1. Edit the script. List the metrics a check depends on in `needs`, so the
+   board reports them when they go missing.
+2. Load a dev copy with every limit loosened, and check that all panels show.
+   A panel with a broken query hides, exactly like a healthy one.
+   ```bash
+   cd infrastructure/kubernetes/observability/dashboards
+   ./needs_action.py --dev --force-red | kubectl apply -f -
+   ```
+3. Generate the real file, and commit it with the script.
+   ```bash
+   ./needs_action.py
+   ```
+4. Delete the dev copy: `kubectl -n observability delete configmap needs-action-dev`
+
 ## Accessing Grafana
 
 Get the admin password:
