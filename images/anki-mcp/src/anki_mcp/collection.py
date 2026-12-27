@@ -136,6 +136,9 @@ class AnkiStore:
     def _open_and_sync(self) -> Collection:
         if self._col is None:
             self._path.parent.mkdir(parents=True, exist_ok=True)
+            # A copy left by a crash or a failed change may hold changes that the next sync would push.
+            for path in self._path.parent.glob(f"{self._path.name}*"):
+                path.unlink()
             self._col = Collection(str(self._path))
         try:
             self._sync(self._col)
@@ -157,8 +160,6 @@ class AnkiStore:
             raise SyncFailed(f"{e} The change was probably not saved. Check before trying again.") from e
 
     def _discard(self) -> None:
-        """Delete the local copy. The next use downloads it again."""
+        """Drop the local copy. The next use deletes its files and downloads it again."""
         col, self._col = self._col, None
         col.close()
-        for path in self._path.parent.glob(f"{self._path.name}*"):
-            path.unlink()

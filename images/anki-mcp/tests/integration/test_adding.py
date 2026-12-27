@@ -78,3 +78,15 @@ def test_change_made_in_the_same_millisecond_as_the_sync_is_saved(seeded, mcp):
         col.db.execute("update col set mod = ?", synced_mod)
     seeded.sync()
     assert seeded.col.decks.id_for_name("Spanish") is not None
+
+
+@pytest.mark.tool("create_deck")
+def test_change_left_by_a_crash_never_reaches_the_phone(seeded, mcp):
+    # An unpushed change on disk, as when the process dies before the second sync.
+    with mcp.store.synced() as col:
+        col.decks.id("Spanish")
+    mcp.store.close()
+
+    assert "Spanish" not in [deck["name"] for deck in mcp.call("list_decks")["decks"]]
+    seeded.sync()
+    assert seeded.col.decks.id_for_name("Spanish") is None

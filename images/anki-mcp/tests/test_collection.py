@@ -1,6 +1,7 @@
 import hashlib
 
 import pytest
+from anki.collection import Collection
 from anki.errors import NetworkError, SyncError, SyncErrorKind
 
 from anki_mcp.collection import AnkiStore, FullSync, Required, SyncClient, SyncFailed, full_sync_choice
@@ -81,6 +82,20 @@ def test_store_drops_a_half_finished_change(tmp_path):
         with store.synced() as col:
             assert col.decks.id_for_name("Spanish") is None
         assert pushes == []
+    finally:
+        store.close()
+
+
+def test_store_ignores_a_copy_left_by_a_crash(tmp_path):
+    path = tmp_path / "collection.anki2"
+    leftover = Collection(str(path))
+    leftover.decks.id("Spanish")
+    leftover.close()
+
+    store = AnkiStore(path, no_sync, no_sync)
+    try:
+        with store.synced() as col:
+            assert col.decks.id_for_name("Spanish") is None
     finally:
         store.close()
 
