@@ -29,6 +29,12 @@ spec:
       labels:
         app: ntfy-alertmanager
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: ntfy-alertmanager
           image: xenrox/ntfy-alertmanager:1.0.2
@@ -36,6 +42,11 @@ spec:
           ports:
             - containerPort: 8080
               name: http
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           volumeMounts:
             - name: config
               mountPath: /etc/ntfy-alertmanager/config
