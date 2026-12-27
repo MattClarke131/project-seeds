@@ -35,6 +35,14 @@ spec:
         # Soft GC target ~78% of the memory limit, so Go frees memory before the kernel OOMKills.
         - name: GOMEMLIMIT
           value: "800MiB"
+        - name: NEWT_METRICS_PROMETHEUS_ENABLED
+          value: "true"
+        # Defaults to localhost, which Prometheus cannot reach.
+        - name: NEWT_ADMIN_ADDR
+          value: ":2112"
+        ports:
+        - name: metrics
+          containerPort: 2112
         resources:
           requests:
             cpu: 10m
