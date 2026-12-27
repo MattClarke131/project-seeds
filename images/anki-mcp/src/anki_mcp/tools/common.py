@@ -14,6 +14,8 @@ from anki_mcp.collection import AnkiStore, SyncFailed
 
 READ_ONLY = ToolAnnotations(read_only_hint=True)
 ADDS = ToolAnnotations(read_only_hint=False, destructive_hint=False)
+# Overwrites or removes something. Clients can ask the user first.
+CHANGES = ToolAnnotations(read_only_hint=False, destructive_hint=True)
 
 # Anki errors caused by the caller's input, shown to the client as they are.
 INPUT_ERRORS = (FilteredDeckError, InvalidInput, NotFoundError, SearchError)

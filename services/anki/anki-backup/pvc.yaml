@@ -1,0 +1,13 @@
+# 60 backups of a 9 MB collection, with room to grow.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: anki-backups
+  namespace: anki
+spec:
+  accessModes:
+    - ReadWriteOncePod
+  storageClassName: truenas-iscsi
+  resources:
+    requests:
+      storage: 2Gi

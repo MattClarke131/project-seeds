@@ -12,11 +12,14 @@ pyproject.toml, uv.lock        # dependencies; anki matches the sync server's AN
 src/anki_mcp/config.py         # environment settings and the session key derivation
 src/anki_mcp/redact.py         # masks the key in returned errors and logs
 src/anki_mcp/collection.py     # local collection, sync and full sync choices
+src/anki_mcp/backup.py         # the anki-backup job
 src/anki_mcp/server.py         # registers tools, /health and the HTTP entry point
 src/anki_mcp/tools/            # one module per topic: decks, notes, note types, tags
 tests/                         # unit tests; also check the gateway allowlist and Anki version
 tests/integration/             # real sync clients against a real sync server
 ```
+
+The same image holds `anki-backup`, the daily job in [services/anki/anki-backup](../../services/anki/anki-backup/README.md).
 
 ## Settings
 | Variable | Meaning |
@@ -25,6 +28,8 @@ tests/integration/             # real sync clients against a real sync server
 | `ANKI_SYNC_HKEY` | The account's session key: the SHA-1 hash of `name:password`, 40 lowercase hex characters |
 | `ANKI_COLLECTION_DIR` | Local copy, default `/data` |
 | `PORT` | HTTP port, default `8080`. MCP is served at `/mcp` |
+| `ANKI_BACKUP_DIR` | `anki-backup` only: where packages go, default `/backup` |
+| `ANKI_BACKUP_KEEP` | `anki-backup` only: how many to keep, default `60` |
 
 ## Development
 ```sh

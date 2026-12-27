@@ -1,3 +1,4 @@
+import unicodedata
 from typing import Annotated
 
 from anki.collection import AddNoteRequest, Collection, StripHtmlMode
@@ -6,14 +7,25 @@ from anki.notes import Note as AnkiNote
 from anki.notes import NoteFieldsCheckResult
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
 from anki_mcp.collection import AnkiStore
-from anki_mcp.tools.common import ADDS, READ_ONLY, Tag, changing, reading
+from anki_mcp.tools.common import ADDS, CHANGES, READ_ONLY, Tag, changing, reading
 from anki_mcp.tools.decks import check_holds_notes
 
 PREVIEW_CHARS = 120
-NoteIds = Annotated[list[int], Field(min_length=1, max_length=100, description="Note IDs, at most 100")]
+
+
+def without_repeats(ids: list[int]) -> list[int]:
+    # Anki's tag functions fail on a repeated ID.
+    return list(dict.fromkeys(ids))
+
+
+NoteIds = Annotated[
+    list[int],
+    Field(min_length=1, max_length=100, description="Note IDs, at most 100"),
+    AfterValidator(without_repeats),
+]
 
 
 class NoteSummary(BaseModel):
@@ -56,6 +68,18 @@ class AddedNotes(BaseModel):
     card_count: int = Field(description="Cards created. A note can make several.")
 
 
+class DeletedNotes(BaseModel):
+    notes: list[NoteSummary]
+    deleted_cards: int
+
+
+def get_note(col: Collection, note_id: int) -> AnkiNote:
+    try:
+        return col.get_note(note_id)
+    except NotFoundError:
+        raise ToolError(f"No note with ID {note_id}.") from None
+
+
 def plain_text(col: Collection, html: str) -> str:
     # anki.utils.strip_html needs the desktop app's global backend, so use the collection's.
     return col._backend.strip_html(text=html, mode=StripHtmlMode.PRESERVE_MEDIA_FILENAMES).strip()
@@ -69,19 +93,32 @@ def set_fields(note: AnkiNote, fields: dict[str, str]) -> None:
         note[name] = html
 
 
-def check_content(note: AnkiNote, allow_duplicates: bool) -> None:
-    """Refuse what Anki's own editor warns about."""
+def is_duplicate(col: Collection, note: AnkiNote) -> bool:
+    # Anki reports one problem per note, so a cloze problem in another field would hide a duplicate.
+    first_only = col.new_note(note.note_type())
+    first_only.id = note.id
+    first_only.fields[0] = note.fields[0]
+    return first_only.fields_check() == NoteFieldsCheckResult.DUPLICATE
+
+
+def check_content(
+    col: Collection,
+    note: AnkiNote,
+    allow_duplicates: bool,
+    known: NoteFieldsCheckResult.ValueType = NoteFieldsCheckResult.NORMAL,
+) -> None:
+    """Refuse what Anki's own editor warns about, except a problem the note is known to have already."""
     note_type, first_field = note.note_type()["name"], note.keys()[0]
-    state = note.fields_check()
-    if state == NoteFieldsCheckResult.DUPLICATE and not allow_duplicates:
+    if not allow_duplicates and is_duplicate(col, note):
         raise ToolError(f"Another {note_type} note has the same {first_field}. Set allow_duplicates to allow it.")
+    state = note.fields_check()
     problem = {
         NoteFieldsCheckResult.EMPTY: f"{first_field} is empty.",
         NoteFieldsCheckResult.MISSING_CLOZE: f"{note_type} needs a cloze deletion, such as {{{{c1::Paris}}}}.",
         NoteFieldsCheckResult.NOTETYPE_NOT_CLOZE: f"It has a cloze deletion, but {note_type} is not a cloze note type.",
         NoteFieldsCheckResult.FIELD_NOT_CLOZE: "It has a cloze deletion in a field that doesn't support one.",
     }.get(state)
-    if problem:
+    if problem and state != known:
         raise ToolError(problem)
 
 
@@ -96,9 +133,9 @@ def build_notes(col: Collection, new_notes: list[NewNote], allow_duplicates: boo
             note = col.new_note(note_type)
             set_fields(note, new.fields)
             note.tags = new.tags
-            check_content(note, allow_duplicates)
-            # Anki compares only with notes already in the collection.
-            key = (note_type["id"], plain_text(col, note.fields[0]))
+            check_content(col, note, allow_duplicates)
+            # Anki compares only with notes already in the collection, and stores text as NFC.
+            key = (note_type["id"], unicodedata.normalize("NFC", plain_text(col, note.fields[0])))
             if key in seen and not allow_duplicates:
                 raise ToolError("It repeats an earlier note in this call.")
             seen.add(key)
@@ -175,3 +212,36 @@ def register(mcp: MCPServer, store: AnkiStore) -> None:
             added = build_notes(col, notes, allow_duplicates)
             col.add_notes([AddNoteRequest(note, deck_id) for note in added])
             return AddedNotes(ids=[note.id for note in added], card_count=sum(len(note.card_ids()) for note in added))
+
+    @mcp.tool(annotations=CHANGES)
+    def update_note(
+        id: Annotated[int, Field(description="Note ID")],
+        fields: Annotated[
+            dict[str, str],
+            Field(min_length=1, description="Field name to new HTML content, so write < as &lt;. Fields left out stay as they are."),
+        ],
+        allow_duplicates: Annotated[
+            bool, Field(description="Allow a first field that matches another note of the same type")
+        ] = False,
+    ) -> Note:
+        """Replace the content of some of a note's fields. Keeps its tags, cards and scheduling. Returns the whole note."""
+        with changing(store) as col:
+            note = get_note(col, id)
+            first_field, known = note.fields[0], note.fields_check()
+            set_fields(note, fields)
+            # A problem the note already had must not block an edit to its other fields.
+            check_content(col, note, allow_duplicates or note.fields[0] == first_field, known)
+            col.update_note(note)
+            return detail(col, get_note(col, id))
+
+    @mcp.tool(annotations=CHANGES)
+    def delete_notes(ids: NoteIds) -> DeletedNotes:
+        """Delete notes with all their cards and review history. If any ID is missing, none are deleted."""
+        with changing(store) as col:
+            notes = [get_note(col, note_id) for note_id in ids]
+            deleted = DeletedNotes(
+                notes=[summary(col, note) for note in notes],
+                deleted_cards=sum(len(note.card_ids()) for note in notes),
+            )
+            col.remove_notes([note.id for note in notes])
+            return deleted
