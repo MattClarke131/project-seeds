@@ -166,6 +166,15 @@ def test_create_deck_rejects_blank_levels(store, name):
         call(store, "create_deck", name=name)
 
 
+def test_create_deck_refuses_a_child_of_a_filtered_deck(store):
+    with store.synced() as col:
+        col.decks.new_filtered("Cram")
+    with pytest.raises(ToolError, match="can not have child decks") as error:
+        call(store, "create_deck", name="Cram::Verbs")
+    # A ToolError cause means tool_errors() converted it. Other errors are wrapped as they are.
+    assert isinstance(error.value.__cause__, ToolError)
+
+
 def basic(front, back="", **extra):
     return {"note_type": "Basic", "fields": {"Front": front, "Back": back}, **extra}
 
@@ -191,6 +200,8 @@ def test_add_notes_returns_ids_in_order_and_counts_cards(store):
         ({"note_type": "Nope", "fields": {}}, "No note type named Nope"),
         ({"note_type": "Basic", "fields": {"Frnt": "hola"}}, "no field Frnt. Its fields: Front, Back"),
         (basic("new"), "repeats an earlier note"),
+        # Anki matches note type names without case.
+        (basic("new") | {"note_type": "basic"}, "repeats an earlier note"),
         (basic("other", tags=["two words"]), "pattern"),
         (basic("other", deck="Spanish"), "Extra inputs"),
     ],

@@ -98,7 +98,7 @@ def build_notes(col: Collection, new_notes: list[NewNote], allow_duplicates: boo
             note.tags = new.tags
             check_content(note, allow_duplicates)
             # Anki compares only with notes already in the collection.
-            key = (new.note_type, plain_text(col, note.fields[0]))
+            key = (note_type["id"], plain_text(col, note.fields[0]))
             if key in seen and not allow_duplicates:
                 raise ToolError("It repeats an earlier note in this call.")
             seen.add(key)
