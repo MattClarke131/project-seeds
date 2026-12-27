@@ -13,6 +13,12 @@ spec:
       labels:
         app: jellystat
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: jellystat
           # Pinned from :latest - resolved via the running pod's imageID
@@ -42,6 +48,15 @@ spec:
                   key: JWT_SECRET
           ports:
             - containerPort: 3000
+          # Jellystat logs one harmless EROFS error at startup: env.js only carries JS_* settings, which are unused here.
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: backup-data
+              mountPath: /app/backend/backup-data
           resources:
             requests:
               cpu: 5m
@@ -49,3 +64,7 @@ spec:
             limits:
               cpu: 150m
               memory: 448Mi
+      volumes:
+        # Built-in exports are lost when the pod is replaced (#414).
+        - name: backup-data
+          emptyDir: {}
