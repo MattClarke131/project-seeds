@@ -12,3 +12,5 @@ checks:
     - dangling-service
     - unset-cpu-requirements
     - unset-memory-requirements
+    - run-as-non-root
+    - no-read-only-root-fs
