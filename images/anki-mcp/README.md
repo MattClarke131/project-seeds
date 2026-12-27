@@ -33,7 +33,7 @@ uv run pytest                     # everything
 uv run pytest -m "not integration"  # unit tests only
 ```
 
-The integration tests start the sync server bundled in the `anki` wheel. A second client plays the phone: it seeds cards, syncs, and checks what arrived. CI runs them against the sync server image built from the PR instead, by setting `ANKI_TEST_SYNC_ENDPOINT`.
+The integration tests start the sync server bundled in the `anki` wheel. A second client plays the phone: it seeds cards, syncs, and checks what arrived. CI runs them against the sync server image in `services/anki/deployment.yaml` instead, by setting `ANKI_TEST_SYNC_ENDPOINT`. A PR that changes `images/anki-sync-server` tests the image it builds.
 
 To try the server by hand, run a sync server in one terminal:
 ```sh
