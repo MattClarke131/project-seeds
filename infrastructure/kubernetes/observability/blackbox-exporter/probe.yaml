@@ -1,0 +1,45 @@
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: public-sites
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 60s
+  scrapeTimeout: 15s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      labels:
+        route: public
+      static:
+        - https://mattflix.labmatt.com/health
+        - https://gimme.labmatt.com/api/v1/status
+---
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata:
+  name: internal-sites
+  namespace: observability
+  labels:
+    release: kube-prometheus-stack
+spec:
+  interval: 60s
+  scrapeTimeout: 15s
+  module: http_2xx
+  prober:
+    url: blackbox-exporter.observability.svc.cluster.local:9115
+  targets:
+    staticConfig:
+      labels:
+        route: internal
+      static:
+        - https://jellyfin.labmatt.com/health
+        - https://photos.labmatt.com/api/server/ping
+        - https://vikunja.labmatt.com/api/v1/info
+        - https://audiobooks.labmatt.com/healthcheck
+        - https://ntfy.labmatt.com/v1/health
+        - https://grafana.labmatt.com/api/health
