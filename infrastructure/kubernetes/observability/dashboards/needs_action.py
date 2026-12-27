@@ -212,7 +212,7 @@ def cpu_steal(limit):
         "**CPU steal:** in 24 hours, a control plane over 5% for 30 minutes, or a worker over 10% for an hour",
         [over, f"({worst}) and on (hostname) ({over})"],
         needs=[f'node_cpu_seconds_total{{mode="steal", role="{role}"}}' for role in ("control_plane", "worker")],
-        rename={"Value #A": "minutes over limit (24h)", "Value #B": "worst 5 minutes (24h)"},
+        rename={"Value #A": "minutes (24h)", "Value #B": "worst 5 minutes (24h)"},
         formats={"/worst/": {"unit": "percent", "decimals": 0}})
 
 

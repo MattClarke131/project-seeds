@@ -958,7 +958,7 @@ data:
                             "mountpoint": "pool",
                             "os_image": "os",
                             "persistentvolumeclaim": "volume",
-                            "Value #A": "minutes over limit (24h)",
+                            "Value #A": "minutes (24h)",
                             "Value #B": "worst 5 minutes (24h)"
                           }
                         }
