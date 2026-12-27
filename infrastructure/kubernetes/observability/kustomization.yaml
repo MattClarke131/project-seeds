@@ -16,6 +16,7 @@ resources:
   - dashboards/jellyfin-process-health.yaml
   - dashboards/kubernetes-overview.yaml
   - dashboards/live-logs.yaml
+  - dashboards/needs-action.yaml
   - dashboards/proxmox-overview.yaml
   - dashboards/torrents.yaml
   - dashboards/truenas-overview.yaml

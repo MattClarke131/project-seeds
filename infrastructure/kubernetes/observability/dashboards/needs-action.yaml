@@ -1,0 +1,3138 @@
+# Shows only what needs action: each panel hides when its query returns nothing (#353).
+# A broken query hides its panel too, so make a new or changed panel show red once before merging.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: needs-action
+  namespace: observability
+  labels:
+    grafana_dashboard: "1"
+  annotations:
+    grafana_folder: "Infrastructure"
+data:
+  needs-action.json: |
+    {
+      "apiVersion": "dashboard.grafana.app/v2",
+      "kind": "Dashboard",
+      "metadata": {
+        "name": "needs-action"
+      },
+      "spec": {
+        "title": "Needs Action",
+        "description": "Shows only what needs action. Panels hide when they have nothing to report.",
+        "tags": [],
+        "links": [],
+        "annotations": [],
+        "variables": [],
+        "cursorSync": "Off",
+        "editable": true,
+        "preload": false,
+        "timeSettings": {
+          "timezone": "browser",
+          "from": "now-1h",
+          "to": "now",
+          "autoRefresh": "1m",
+          "autoRefreshIntervals": [
+            "1m",
+            "5m",
+            "15m"
+          ],
+          "hideTimepicker": false,
+          "fiscalYearStartMonth": 0
+        },
+        "elements": {
+          "canary": {
+            "kind": "Panel",
+            "spec": {
+              "id": 1,
+              "title": "Monitoring canary",
+              "description": "If this tile is red or missing, do not trust an empty board.\n\n**Checks on this board:**\n- **Monitoring:** a metric the board needs is missing or stale\n- **Nodes:** not ready, or under pressure\n- **etcd:** disk slower than etcd's guidance at any point in 24 hours\n- **Flux:** not ready, or suspended\n- **CronJobs:** newest failure is later than the last success\n- **Restarts:** 3 or more per pod in 24 hours\n- **Volumes:** over 85% full, or full within 7 days\n- **Backups:** Postgres, etcd or edge server backup missing, or over 2 days old\n- **Drives:** SMART failure, new errors in 7 days, over 90% worn, a pool not healthy, errors in the NAS pool, the NAS pool over 80% full, overheating, or a dropped SATA connection\n- **Host disks:** under 20 GiB free on a Proxmox host\n- **Downloads VPN:** down for 5 minutes\n- **Edge tunnel:** disconnected for 5 minutes\n- **Sites not loading:** no successful load in 5 minutes, for 8 sites\n- **Site errors:** over 5% server errors in 30 minutes\n- **Memory:** a container killed for memory in 24 hours, or over 85% of its limit\n- **Critical alerts:** any without its own panel\n- **Workloads:** short of replicas or stuck for 15 minutes, or failing to start\n- **Postgres:** instance down, no replica, over 30s behind, or over 80% of connections used\n- **Certificates:** under 21 days left\n- **Jellyfin graphics chip:** not offered by any node for 10 minutes\n- **Arr apps:** health check failing for an hour, or imports stuck for a day\n- **Scrape targets:** down for 10 minutes\n- **Versions:** nodes differ in Talos or Kubernetes version\n- **Storage:** PVs with no claim, PVCs not mounted for 2 days\n",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "max(ALERTS{alertname=\"Watchdog\", alertstate=\"firing\"}) or vector(0)",
+                            "instant": true,
+                            "range": false,
+                            "format": "time_series"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "stat",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "colorMode": "background",
+                    "graphMode": "none",
+                    "reduceOptions": {
+                      "calcs": [
+                        "lastNotNull"
+                      ],
+                      "fields": "",
+                      "values": false
+                    }
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "mappings": [
+                        {
+                          "type": "value",
+                          "options": {
+                            "1": {
+                              "text": "Watching",
+                              "index": 0
+                            },
+                            "0": {
+                              "text": "BLIND",
+                              "index": 1
+                            }
+                          }
+                        }
+                      ],
+                      "thresholds": {
+                        "mode": "absolute",
+                        "steps": [
+                          {
+                            "value": null,
+                            "color": "red"
+                          },
+                          {
+                            "value": 1,
+                            "color": "green"
+                          }
+                        ]
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "missing": {
+            "kind": "Panel",
+            "spec": {
+              "id": 2,
+              "title": "Monitoring is blind",
+              "description": "A metric this board needs is gone, so its panel hides even if something is wrong.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(absent(gotk_resource_info), \"missing_metric\", \"gotk_resource_info\", \"\", \"\") or label_replace(absent(kube_node_status_condition), \"missing_metric\", \"kube_node_status_condition\", \"\", \"\") or label_replace(absent(kube_job_status_start_time), \"missing_metric\", \"kube_job_status_start_time\", \"\", \"\") or label_replace(absent(kube_job_owner), \"missing_metric\", \"kube_job_owner\", \"\", \"\") or label_replace(absent(kube_cronjob_status_last_successful_time), \"missing_metric\", \"kube_cronjob_status_last_successful_time\", \"\", \"\") or label_replace(absent(kube_pod_container_status_restarts_total), \"missing_metric\", \"kube_pod_container_status_restarts_total\", \"\", \"\") or label_replace(absent(kubelet_volume_stats_available_bytes), \"missing_metric\", \"kubelet_volume_stats_available_bytes\", \"\", \"\") or label_replace(absent(kubelet_volume_stats_capacity_bytes), \"missing_metric\", \"kubelet_volume_stats_capacity_bytes\", \"\", \"\") or label_replace(absent(kube_persistentvolume_status_phase), \"missing_metric\", \"kube_persistentvolume_status_phase\", \"\", \"\") or label_replace(absent(kube_persistentvolumeclaim_info), \"missing_metric\", \"kube_persistentvolumeclaim_info\", \"\", \"\") or label_replace(absent(kube_pod_spec_volumes_persistentvolumeclaims_info), \"missing_metric\", \"kube_pod_spec_volumes_persistentvolumeclaims_info\", \"\", \"\") or label_replace(absent(probe_success), \"missing_metric\", \"probe_success\", \"\", \"\") or label_replace(absent(newt_websocket_connected), \"missing_metric\", \"newt_websocket_connected\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_errors), \"missing_metric\", \"scale_truenas_zpool_errors\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_healthy), \"missing_metric\", \"scale_truenas_zpool_healthy\", \"\", \"\") or label_replace(absent(gluetun_vpn_info), \"missing_metric\", \"gluetun_vpn_info\", \"\", \"\") or label_replace(absent(container_memory_working_set_bytes), \"missing_metric\", \"container_memory_working_set_bytes\", \"\", \"\") or label_replace(absent(node_filesystem_avail_bytes), \"missing_metric\", \"node_filesystem_avail_bytes\", \"\", \"\") or label_replace(absent(sata_link_resets_total), \"missing_metric\", \"sata_link_resets_total\", \"\", \"\") or label_replace(absent(envoy_cluster_upstream_rq_xx), \"missing_metric\", \"envoy_cluster_upstream_rq_xx\", \"\", \"\") or label_replace(absent(drive:temperature_celsius), \"missing_metric\", \"drive:temperature_celsius\", \"\", \"\") or label_replace(absent(etcd_disk_wal_fsync_duration_seconds_bucket), \"missing_metric\", \"etcd_disk_wal_fsync_duration_seconds_bucket\", \"\", \"\") or label_replace(absent(etcd_disk_backend_commit_duration_seconds_bucket), \"missing_metric\", \"etcd_disk_backend_commit_duration_seconds_bucket\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_used), \"missing_metric\", \"scale_truenas_zpool_used\", \"\", \"\") or label_replace(absent(cnpg_collector_last_available_backup_timestamp), \"missing_metric\", \"cnpg_collector_last_available_backup_timestamp\", \"\", \"\") or label_replace(absent(cnpg_collector_up), \"missing_metric\", \"cnpg_collector_up\", \"\", \"\") or label_replace(absent(cnpg_pg_replication_streaming_replicas), \"missing_metric\", \"cnpg_pg_replication_streaming_replicas\", \"\", \"\") or label_replace(absent(drive:smart_healthy), \"missing_metric\", \"drive:smart_healthy\", \"\", \"\") or label_replace(absent(zpool_health_ok), \"missing_metric\", \"zpool_health_ok\", \"\", \"\") or label_replace(absent(kube_deployment_spec_replicas), \"missing_metric\", \"kube_deployment_spec_replicas\", \"\", \"\") or label_replace(absent(kube_node_info), \"missing_metric\", \"kube_node_info\", \"\", \"\") or label_replace(absent(envoy_listener_ssl_certificate_expiration_unix_time_seconds), \"missing_metric\", \"envoy_listener_ssl_certificate_expiration_unix_time_seconds\", \"\", \"\") or label_replace(absent(kube_cronjob_status_last_successful_time{cronjob=\"etcd-snapshot\"}), \"missing_metric\", \"etcd-snapshot success time\", \"\", \"\") or label_replace(max by (alertname) (ALERTS{alertname=~\"TrueNASMetricsStale|DriveHealthMissing|DriveHealthTextfileStale|ZpoolHealthMetricsStale\", alertstate=\"firing\"}), \"missing_metric\", \"$1\", \"alertname\", \"(.*)\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "alerts": {
+            "kind": "Panel",
+            "spec": {
+              "id": 3,
+              "title": "Critical alerts firing",
+              "description": "Any critical alert without its own panel here.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "max by (alertname, namespace) (ALERTS{alertstate=\"firing\", severity=\"critical\", alertname!=\"DownloadsVPNDown\"})",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "backups": {
+            "kind": "Panel",
+            "spec": {
+              "id": 4,
+              "title": "Backups missing or old",
+              "description": "Without these there is nothing to restore from.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(label_replace(max by (namespace, cnpg_cluster) (cnpg_collector_last_available_backup_timestamp) == 0, \"name\", \"$1\", \"cnpg_cluster\", \"(.*)\"), \"issue\", \"Postgres never backed up\", \"\", \"\") or label_replace(label_replace((time() - max by (namespace, cnpg_cluster) (cnpg_collector_last_available_backup_timestamp) > 2 * 86400) and max by (namespace, cnpg_cluster) (cnpg_collector_last_available_backup_timestamp) > 0, \"name\", \"$1\", \"cnpg_cluster\", \"(.*)\"), \"issue\", \"Postgres backup over 2 days old\", \"\", \"\") or label_replace(label_replace(time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{cronjob=\"etcd-snapshot\"}) > 2 * 86400, \"name\", \"$1\", \"cronjob\", \"(.*)\"), \"issue\", \"etcd snapshot over 2 days old\", \"\", \"\") or label_replace(label_replace(absent(kube_cronjob_status_last_successful_time{cronjob=\"edge-backup\"}), \"name\", \"edge server\", \"\", \"\"), \"issue\", \"No scheduled backup (#516)\", \"\", \"\") or label_replace(label_replace(time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time{cronjob=\"edge-backup\"}) > 2 * 86400, \"name\", \"$1\", \"cronjob\", \"(.*)\"), \"issue\", \"Edge backup over 2 days old\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true,
+                            "cnpg_cluster": true,
+                            "cronjob": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "drives": {
+            "kind": "Panel",
+            "spec": {
+              "id": 5,
+              "title": "Failing drives and pools",
+              "description": "SMART failures, errors that rose in 7 days, and ZFS pools not online. For sleipnir, run `zpool status sleipnir`.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(label_replace(max by (host, serial) (drive:smart_healthy) == 0, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"SMART failure\", \"\", \"\") or label_replace(label_replace(max by (host, serial) (drive:reallocated_sectors - min_over_time(drive:reallocated_sectors[7d])) > 0, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"New reallocated sectors in 7 days\", \"\", \"\") or label_replace(label_replace(max by (host, serial) (drive:uncorrectable_errors - min_over_time(drive:uncorrectable_errors[7d])) > 0, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"New uncorrectable errors in 7 days\", \"\", \"\") or label_replace(label_replace(max by (host, serial) (drive:crc_errors - min_over_time(drive:crc_errors[7d])) > 0, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"New CRC errors in 7 days\", \"\", \"\") or label_replace(label_replace(max by (host, serial) (drive:pending_sectors) > 0, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"Pending sectors\", \"\", \"\") or label_replace(label_replace(max by (host, serial) (drive:life_used_percent) > 90, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"Over 90% worn\", \"\", \"\") or label_replace(label_replace(max by (host, pool) (zpool_health_ok) == 0, \"name\", \"$1\", \"pool\", \"(.*)\"), \"issue\", \"Pool not online\", \"\", \"\") or label_replace(label_replace(max(scale_truenas_zpool_healthy) == 0, \"name\", \"sleipnir\", \"\", \"\"), \"issue\", \"NAS pool not healthy\", \"\", \"\") or label_replace(label_replace(max(scale_truenas_zpool_errors) > 0, \"name\", \"sleipnir\", \"\", \"\"), \"issue\", \"NAS pool has disk errors\", \"\", \"\") or label_replace(label_replace(max(scale_truenas_zpool_used) / max(scale_truenas_zpool_total) > 0.8, \"name\", \"sleipnir\", \"\", \"\"), \"issue\", \"NAS pool over 80% full\", \"\", \"\") or label_replace(label_replace(max by (host, serial) (drive:temperature_celsius unless on (serial) nvme_device_info) > 60, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"Over 60 C\", \"\", \"\") or label_replace(label_replace(max by (host, serial) (drive:temperature_celsius and on (serial) nvme_device_info) > 75, \"name\", \"$1\", \"serial\", \"(.*)\"), \"issue\", \"NVMe over 75 C\", \"\", \"\") or label_replace(label_replace(round(sum by (host, port) (increase(sata_link_resets_total[7d]))) > 0, \"name\", \"$1\", \"port\", \"(.*)\"), \"issue\", \"SATA connection dropped in 7 days\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true,
+                            "serial": true,
+                            "pool": true,
+                            "port": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "hostdisk": {
+            "kind": "Panel",
+            "spec": {
+              "id": 6,
+              "title": "Proxmox host disks filling up",
+              "description": "Under 20 GiB free in the ZFS pool. A full pool can stop every VM on the host.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "min by (hostname, mountpoint) (node_filesystem_avail_bytes{hostname=~\".*-host\", mountpoint=~\"/|/.*-etcd\"}) < 20 * 1024 ^ 3",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value": "free"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "free"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "bytes"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "nodes": {
+            "kind": "Panel",
+            "spec": {
+              "id": 7,
+              "title": "Nodes not ready or under pressure",
+              "description": "Run `kubectl describe node`. For NotReady, check that the VM is running in Proxmox.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(max by (node, condition) (kube_node_status_condition{condition=\"Ready\", status=\"true\"} == 0), \"condition\", \"NotReady\", \"\", \"\") or max by (node, condition) (kube_node_status_condition{condition=~\".*Pressure|NetworkUnavailable\", status=\"true\"} == 1)",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "etcd": {
+            "kind": "Panel",
+            "spec": {
+              "id": 8,
+              "title": "etcd disk too slow",
+              "description": "A row stays for 24 hours after the last slow spell. Limits are etcd's own guidance: 10 ms fsync, 25 ms commit. All timings are for the slowest 1% of writes (p99). Leader changes include planned restarts.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "5 * sum_over_time(((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job=\"etcd\"}[5m])))) > bool 100)[24h:5m]) and on (host) (max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 10 or max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_backend_commit_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 25)",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "B",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m]) and on (host) (max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 10 or max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_backend_commit_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 25)",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "C",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_backend_commit_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m]) and on (host) (max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 10 or max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_backend_commit_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 25)",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "D",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "round(sum by (host) (increase(etcd_server_leader_changes_seen_total{job=\"etcd\"}[7d]))) and on (host) (max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 10 or max by (host) (max_over_time((1000 * histogram_quantile(0.99, sum by (le, host) (rate(etcd_disk_backend_commit_duration_seconds_bucket{job=\"etcd\"}[5m]))))[24h:5m])) > 25)",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "merge",
+                      "spec": {
+                        "options": {}
+                      }
+                    },
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value #A": "minutes over 100 ms (24h)",
+                            "Value #B": "worst fsync (24h)",
+                            "Value #C": "worst commit (24h)",
+                            "Value #D": "leader changes (7d)"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": "/worst/"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "ms"
+                          },
+                          {
+                            "id": "decimals",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "databases": {
+            "kind": "Panel",
+            "spec": {
+              "id": 9,
+              "title": "Postgres unhealthy",
+              "description": "Check `kubectl get cluster -A`.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(max by (cnpg_cluster) (cnpg_pg_replication_streaming_replicas{cnpg_instance_role=\"primary\"}) < 1, \"issue\", \"No replica connected\", \"\", \"\") or label_replace(max by (cnpg_cluster, pod) (min_over_time(cnpg_pg_replication_lag[5m])) > 30, \"issue\", \"Replica over 30s behind\", \"\", \"\") or label_replace(max by (cnpg_cluster, pod) (max_over_time(cnpg_collector_up[5m])) == 0, \"issue\", \"Instance down\", \"\", \"\") or label_replace(100 * sum by (cnpg_cluster) (cnpg_backends_total) / on (cnpg_cluster) max by (cnpg_cluster) (cnpg_pg_settings_setting{name=\"max_connections\"}) > 80, \"issue\", \"Over 80% of connections used\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "tunnel": {
+            "kind": "Panel",
+            "spec": {
+              "id": 10,
+              "title": "Edge tunnel down",
+              "description": "Public sites depend on this. Save `kubectl logs -n tunnel deploy/newt` before restarting it (#330).",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(max(max_over_time(newt_websocket_connected[5m])) == 0, \"issue\", \"newt is not connected to Pangolin\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "sites": {
+            "kind": "Panel",
+            "spec": {
+              "id": 11,
+              "title": "Sites not loading",
+              "description": "No successful load in 5 minutes. Public only: check the tunnel or edge server. Both routes: check the app. All internal: check the gateway, DNS or certificates.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(max by (instance, route) (max_over_time(probe_success[5m])) == 0, \"site\", \"$1\", \"instance\", \"https://([^/]+).*\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true,
+                            "instance": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "vpn": {
+            "kind": "Panel",
+            "spec": {
+              "id": 12,
+              "title": "Downloads VPN down",
+              "description": "Run `kubectl logs -n downloads-standard deploy/qbittorrent-vpn -c gluetun`.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace((count(max_over_time(gluetun_vpn_info{status=\"running\"}[5m])) or vector(0)) == 0, \"issue\", \"VPN tunnel is down, so torrents have stopped\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "errors": {
+            "kind": "Panel",
+            "spec": {
+              "id": 13,
+              "title": "Sites returning errors",
+              "description": "Over 5% server errors in 30 minutes, on more than 20 requests.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(sum by (ingress) (increase(nginx_ingress_controller_requests{ingress!=\"\", status=~\"5..\"}[30m])) / sum by (ingress) (increase(nginx_ingress_controller_requests{ingress!=\"\"}[30m])) > 0.05 and sum by (ingress) (increase(nginx_ingress_controller_requests{ingress!=\"\"}[30m])) > 20, \"site\", \"$1\", \"ingress\", \"(.*)\") or label_replace(sum by (envoy_cluster_name) (increase(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~\"httproute/.*\", envoy_response_code_class=\"5\"}[30m])) / sum by (envoy_cluster_name) (increase(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~\"httproute/.*\"}[30m])) > 0.05 and sum by (envoy_cluster_name) (increase(envoy_cluster_upstream_rq_xx{envoy_cluster_name=~\"httproute/.*\"}[30m])) > 20, \"site\", \"$1\", \"envoy_cluster_name\", \"httproute/([^/]+/[^/]+)/.*\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "ingress": true,
+                            "envoy_cluster_name": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value": "error rate"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "error rate"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "percentunit"
+                          },
+                          {
+                            "id": "decimals",
+                            "value": 0
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "workloads": {
+            "kind": "Panel",
+            "spec": {
+              "id": 14,
+              "title": "Workloads not running",
+              "description": "Run `kubectl describe` on the named object.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(label_replace(max by (namespace, deployment) (min_over_time((kube_deployment_spec_replicas - kube_deployment_status_replicas_available)[15m:1m])) > 0, \"name\", \"$1\", \"deployment\", \"(.*)\"), \"issue\", \"Short of replicas\", \"\", \"\") or label_replace(label_replace(max by (namespace, statefulset) (min_over_time((kube_statefulset_replicas - kube_statefulset_status_replicas_ready)[15m:1m])) > 0, \"name\", \"$1\", \"statefulset\", \"(.*)\"), \"issue\", \"Short of replicas\", \"\", \"\") or label_replace(label_replace(max by (namespace, daemonset) (min_over_time(kube_daemonset_status_number_unavailable[15m])) > 0, \"name\", \"$1\", \"daemonset\", \"(.*)\"), \"issue\", \"Short of replicas\", \"\", \"\") or label_replace(label_replace(max by (namespace, pod) (min_over_time(kube_pod_status_phase{phase=~\"Pending|Unknown\"}[15m])) == 1, \"name\", \"$1\", \"pod\", \"(.*)\"), \"issue\", \"Pod stuck for 15 minutes\", \"\", \"\") or label_replace(label_replace(max by (namespace, pod, reason) (max_over_time(kube_pod_container_status_waiting_reason{reason=~\"CrashLoopBackOff|ImagePullBackOff|ErrImagePull|CreateContainerConfigError\"}[5m])) == 1, \"name\", \"$1\", \"pod\", \"(.*)\"), \"issue\", \"$1\", \"reason\", \"(.*)\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true,
+                            "deployment": true,
+                            "statefulset": true,
+                            "daemonset": true,
+                            "pod": true,
+                            "reason": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "memory": {
+            "kind": "Panel",
+            "spec": {
+              "id": 15,
+              "title": "Containers out of memory",
+              "description": "Killed for memory in 24 hours, or over 85% of the limit for 15 minutes. Raise the limit or find the leak.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace((sum by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[24h])) > 0 and on (namespace, pod, container) max by (namespace, pod, container) (max_over_time(kube_pod_container_status_last_terminated_reason{reason=~\"OOMKilled\"}[24h])) == 1), \"issue\", \"Killed for using too much memory\", \"\", \"\") or label_replace(max by (namespace, pod, container) (min_over_time((sum by (namespace, pod, container) (container_memory_working_set_bytes{container!=\"\", container!=\"POD\"}) / on (namespace, pod, container) sum by (namespace, pod, container) (kube_pod_container_resource_limits{resource=\"memory\"}))[15m:1m])) > 0.85, \"issue\", \"Over 85% of its limit\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "restarts": {
+            "kind": "Panel",
+            "spec": {
+              "id": 16,
+              "title": "Pods that keep restarting",
+              "description": "At least 3 container restarts in 24 hours. Check `kubectl logs --previous`.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "round(sum by (namespace, pod) (increase(kube_pod_container_status_restarts_total[24h]))) >= 3",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value": "restarts"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "flux": {
+            "kind": "Panel",
+            "spec": {
+              "id": 17,
+              "title": "Flux not ready or suspended",
+              "description": "Run `flux get all -A --status-selector ready=false`, or `flux resume` if suspended.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(max by (customresource_kind, exported_namespace, name) (gotk_resource_info{ready!=\"True\", ready!=\"\"}), \"issue\", \"Not ready\", \"\", \"\") or label_replace(max by (customresource_kind, exported_namespace, name) (gotk_resource_info{suspended=~\"(?i)true\"}), \"issue\", \"Suspended\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "jobs": {
+            "kind": "Panel",
+            "spec": {
+              "id": 18,
+              "title": "Failing CronJobs",
+              "description": "The newest failure is later than the last success. Run `kubectl logs -n NAMESPACE job/JOB`. A blank last success means it has never succeeded.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "time() - topk by (namespace, cronjob) (1, max by (namespace, cronjob, job_name) (label_replace(kube_job_status_start_time * on (namespace, job_name) group_left (owner_name) kube_job_owner{owner_kind=\"CronJob\"}, \"cronjob\", \"$1\", \"owner_name\", \"(.*)\")) * on (namespace, job_name) group_left (reason) (max by (namespace, job_name, reason) (kube_job_status_failed{reason!=\"\"}) > bool 0 == 1)) unless on (namespace, cronjob) (max by (namespace, cronjob) (kube_cronjob_status_last_successful_time) > on (namespace, cronjob) max by (namespace, cronjob) (label_replace(kube_job_status_start_time * on (namespace, job_name) group_left (owner_name) kube_job_owner{owner_kind=\"CronJob\"} and on (namespace, job_name) kube_job_failed{condition=\"true\"} == 1, \"cronjob\", \"$1\", \"owner_name\", \"(.*)\")))",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    },
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "B",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "(time() - max by (namespace, cronjob) (kube_cronjob_status_last_successful_time)) and on (namespace, cronjob) (time() - topk by (namespace, cronjob) (1, max by (namespace, cronjob, job_name) (label_replace(kube_job_status_start_time * on (namespace, job_name) group_left (owner_name) kube_job_owner{owner_kind=\"CronJob\"}, \"cronjob\", \"$1\", \"owner_name\", \"(.*)\")) * on (namespace, job_name) group_left (reason) (max by (namespace, job_name, reason) (kube_job_status_failed{reason!=\"\"}) > bool 0 == 1)) unless on (namespace, cronjob) (max by (namespace, cronjob) (kube_cronjob_status_last_successful_time) > on (namespace, cronjob) max by (namespace, cronjob) (label_replace(kube_job_status_start_time * on (namespace, job_name) group_left (owner_name) kube_job_owner{owner_kind=\"CronJob\"} and on (namespace, job_name) kube_job_failed{condition=\"true\"} == 1, \"cronjob\", \"$1\", \"owner_name\", \"(.*)\"))))",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "merge",
+                      "spec": {
+                        "options": {}
+                      }
+                    },
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value #A": "last failure (ago)",
+                            "Value #B": "last success (ago)",
+                            "job_name": "job"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byRegexp",
+                          "options": "/ago/"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "s"
+                          },
+                          {
+                            "id": "decimals",
+                            "value": 1
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "volumes": {
+            "kind": "Panel",
+            "spec": {
+              "id": 19,
+              "title": "Volumes filling up",
+              "description": "Over 85% full, or full within 7 days at the last 3 days' rate. NFS volumes report the whole share.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes) > 0.85, \"issue\", \"Over 85% full\", \"\", \"\") or label_replace((max by (namespace, persistentvolumeclaim) (1 - kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes) and (max by (namespace, persistentvolumeclaim) (predict_linear(kubelet_volume_stats_available_bytes[3d], 7 * 86400)) < 0)), \"issue\", \"Full within 7 days\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value": "used"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "used"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "percentunit"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "certs": {
+            "kind": "Panel",
+            "spec": {
+              "id": 20,
+              "title": "Certificates expiring",
+              "description": "Under 21 days left, so renewal has failed. Covers sites served by Envoy and ingress-nginx.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "((min by (site) (label_replace(envoy_listener_ssl_certificate_expiration_unix_time_seconds, \"site\", \"$1\", \"envoy_tls_certificate\", \"(.*)\")) or min by (site) (label_replace(nginx_ingress_controller_ssl_expire_time_seconds{host!=\"_\"}, \"site\", \"$1\", \"host\", \"(.*)\"))) - time()) < 21 * 86400",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value": "time left"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "time left"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "s"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "gpu": {
+            "kind": "Panel",
+            "spec": {
+              "id": 21,
+              "title": "Jellyfin lost its graphics chip",
+              "description": "Video conversion may fall back to the CPU. Check the intel-gpu-plugin pods and livio-w1.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace((max(max_over_time(kube_node_status_allocatable{resource=\"gpu_intel_com_i915\"}[10m])) or vector(0)) < 1, \"issue\", \"No node offers the Intel graphics chip\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "arr": {
+            "kind": "Panel",
+            "spec": {
+              "id": 22,
+              "title": "*arr apps need attention",
+              "description": "Health checks failing for an hour, or imports stuck for a day. Update notices are left out.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "max by (container, message) (min_over_time({__name__=~\"(radarr|sonarr|prowlarr)_system_health_issues\", source!=\"UpdateCheck\"}[1h])) > 0 or label_replace(max by (container, object) (min_over_time(bazarr_system_health_issues[1h])) > 0, \"message\", \"$1\", \"object\", \"(.*)\") or label_replace(count_over_time((sum by (container) ({__name__=~\"(radarr|sonarr)_queue_total\", download_state=~\"importPending|importBlocked|failedPending\", download_status=~\"warning|error\"}) > 0)[24h:30m]) >= 47, \"message\", \"Imports stuck for a day\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true,
+                            "issue": true,
+                            "object": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "app"
+                        },
+                        "properties": [
+                          {
+                            "id": "custom.width",
+                            "value": 110
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "targets": {
+            "kind": "Panel",
+            "spec": {
+              "id": 23,
+              "title": "Scrape targets down",
+              "description": "Prometheus has not reached these for 10 minutes.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "max by (job, instance) (max_over_time(up[10m])) == 0",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "versions": {
+            "kind": "Panel",
+            "spec": {
+              "id": 24,
+              "title": "Nodes on different versions",
+              "description": "Talos or Kubernetes versions differ between nodes.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "count by (os_image, kubelet_version) (kube_node_info) and on () (count(count by (os_image, kubelet_version) (kube_node_info)) > 1)",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes",
+                            "Value": "nodes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          },
+          "storage": {
+            "kind": "Panel",
+            "spec": {
+              "id": 25,
+              "title": "Unused storage",
+              "description": "Delete it, or mount it again. Check the contents first.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "label_replace(label_replace(max by (persistentvolume) (kube_persistentvolume_status_phase{phase=~\"Released|Available|Failed\"} == 1), \"name\", \"$1\", \"persistentvolume\", \"(.*)\"), \"issue\", \"PV has no claim\", \"\", \"\") or label_replace(label_replace(max by (namespace, persistentvolumeclaim) (kube_persistentvolumeclaim_info) unless on (namespace, persistentvolumeclaim) last_over_time(kube_pod_spec_volumes_persistentvolumeclaims_info[2d]) unless on (namespace, persistentvolumeclaim) (time() - kube_persistentvolumeclaim_created < 2 * 86400), \"name\", \"$1\", \"persistentvolumeclaim\", \"(.*)\"), \"issue\", \"PVC not mounted for 2 days\", \"\", \"\")",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true,
+                            "Value": true,
+                            "persistentvolume": true,
+                            "persistentvolumeclaim": true
+                          },
+                          "renameByName": {
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "persistentvolumeclaim": "volume",
+                            "container": "app",
+                            "missing_metric": "missing",
+                            "cnpg_cluster": "cluster",
+                            "os_image": "os",
+                            "hostname": "host",
+                            "mountpoint": "pool",
+                            "alertname": "alert",
+                            "kubelet_version": "kubernetes"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": []
+                  }
+                }
+              }
+            }
+          }
+        },
+        "layout": {
+          "kind": "AutoGridLayout",
+          "spec": {
+            "maxColumnCount": 2,
+            "columnWidthMode": "wide",
+            "rowHeightMode": "standard",
+            "items": [
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "canary"
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "missing"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "alerts"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "backups"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "drives"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "hostdisk"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "nodes"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "etcd"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "databases"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "tunnel"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "sites"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "vpn"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "errors"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "workloads"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "memory"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "restarts"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "flux"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "jobs"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "volumes"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "certs"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "gpu"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "arr"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "targets"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "versions"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "storage"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
