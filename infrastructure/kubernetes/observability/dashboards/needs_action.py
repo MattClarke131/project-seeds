@@ -65,6 +65,7 @@ def build_panels(red):
         postgres(limit), tunnel(limit), sites(limit), vpn(limit), site_errors(limit), workloads(limit),
         memory(limit), restarts(limit), flux(limit), cronjobs(limit), volumes(limit), certificates(limit),
         graphics_chip(limit), arr_apps(limit), scrape_targets(limit), versions(limit), unused_storage(limit),
+        r2_storage(limit),
     ]
 
 
@@ -442,6 +443,22 @@ def unused_storage(limit):
         needs=["kube_persistentvolume_status_phase", "kube_persistentvolumeclaim_info",
                "kube_pod_spec_volumes_persistentvolumeclaims_info"],
         hide=["Value", "persistentvolume", "persistentvolumeclaim"])
+
+
+def r2_storage(limit):
+    # Scraped hourly, so look back far enough to survive two missed scrapes.
+    def size(metric):
+        return f"max by (bucket) (last_over_time(cloudflare_r2_{metric}_bytes[3h]))"
+
+    buckets = f"({size('payload')} + {size('metadata')})"
+    return Panel(
+        "r2", "R2 storage over 8 GB",
+        "The free tier covers 10 GB across all buckets. Sizes are each bucket's peak over 24 hours.",
+        "**R2 storage:** over 8 GB of the 10 GB free tier",
+        f"({any_of(tag(f'sum({buckets})', 'bucket', 'All buckets'), buckets)})"
+        f" and on () (sum({buckets}) > {limit('8e9', 0)})",
+        needs=["last_over_time(cloudflare_r2_payload_bytes[3h])"],
+        rename={"Value": "size"}, formats={"size": {"unit": "decbytes"}})
 
 
 # --- Panels about the board itself. ---
