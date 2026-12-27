@@ -1,4 +1,4 @@
-"""Keeps the sync key out of anything returned to a client or written to a log."""
+"""Keeps secrets out of anything returned to a client or written to a log."""
 
 import logging
 
@@ -10,11 +10,14 @@ def redact(text: str, secret: str) -> str:
 
 
 class RedactingFormatter(logging.Formatter):
-    """Masks the secret in formatted records, tracebacks included."""
+    """Masks the secrets in formatted records, tracebacks included."""
 
-    def __init__(self, secret: str) -> None:
+    def __init__(self, *secrets: str) -> None:
         super().__init__("%(levelname)s:%(name)s:%(message)s")
-        self._secret = secret
+        self._secrets = secrets
 
     def format(self, record: logging.LogRecord) -> str:
-        return redact(super().format(record), self._secret)
+        text = super().format(record)
+        for secret in self._secrets:
+            text = redact(text, secret)
+        return text

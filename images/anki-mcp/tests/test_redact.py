@@ -37,3 +37,8 @@ def test_formatter_masks_messages_and_tracebacks(tmp_path):
         text = stream.read()
     assert SECRET not in text
     assert MASK in text
+
+
+def test_formatter_masks_every_secret():
+    record = logging.LogRecord("test", logging.INFO, __file__, 1, f"{SECRET} other-secret", None, None)
+    assert RedactingFormatter(SECRET, "other-secret").format(record) == f"INFO:test:{MASK} {MASK}"

@@ -10,7 +10,8 @@ It signs in with the account's session key, not its password. The sync server de
 ```
 pyproject.toml, uv.lock        # dependencies; anki matches the sync server's ANKI_VERSION
 src/anki_mcp/config.py         # environment settings and the session key derivation
-src/anki_mcp/redact.py         # masks the key in returned errors and logs
+src/anki_mcp/auth.py           # the bearer token check on every path but /health
+src/anki_mcp/redact.py         # masks the key and token in returned errors and logs
 src/anki_mcp/collection.py     # local collection, sync and full sync choices
 src/anki_mcp/backup.py         # the anki-backup job
 src/anki_mcp/server.py         # registers tools, /health and the HTTP entry point
@@ -26,6 +27,7 @@ The same image holds `anki-backup`, the daily job in [services/anki/anki-backup]
 |---|---|
 | `ANKI_SYNC_ENDPOINT` | Sync server URL |
 | `ANKI_SYNC_HKEY` | The account's session key: the SHA-1 hash of `name:password`, 40 lowercase hex characters |
+| `ANKI_MCP_TOKEN` | Server only: callers must send it as `Authorization: Bearer <token>`. At least 32 characters |
 | `ANKI_COLLECTION_DIR` | Local copy, default `/data` |
 | `PORT` | HTTP port, default `8080`. MCP is served at `/mcp` |
 | `ANKI_BACKUP_DIR` | `anki-backup` only: where packages go, default `/backup` |
@@ -48,6 +50,7 @@ In the other, use the key that server derives from its login:
 ```sh
 export ANKI_SYNC_ENDPOINT=http://127.0.0.1:18080/
 export ANKI_SYNC_HKEY=$(printf %s alice:not-a-secret | shasum -a 1 | cut -d' ' -f1)
+export ANKI_MCP_TOKEN=$(openssl rand -hex 32)
 ANKI_COLLECTION_DIR="$(mktemp -d)" PORT=18081 uv run anki-mcp
 ```
 

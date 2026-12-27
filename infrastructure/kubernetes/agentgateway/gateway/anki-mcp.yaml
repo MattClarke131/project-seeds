@@ -14,6 +14,11 @@ spec:
           path: /mcp
           protocol: StreamableHTTP
   policies:
+    # anki-mcp's own bearer token, from the manual copy of its Secret (see README.md).
+    auth:
+      secretRef:
+        name: anki-mcp-http-token
+        key: token
     # Only these tools are callable or listed, and only for keys with this metadata. Either expression can grant access.
     # images/anki-mcp/tests/test_tools.py checks this list against the server's tools.
     mcp:
