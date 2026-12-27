@@ -154,6 +154,17 @@ jobs:
             exit 1
           fi
 
+  generated-dashboard:
+    name: Generated dashboard drift
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check that needs-action.yaml matches its generator
+        run: python3 infrastructure/kubernetes/observability/dashboards/needs_action.py --check
+
   kube-linter:
     name: Kubernetes manifest lint (kube-linter)
     runs-on: ubuntu-latest
