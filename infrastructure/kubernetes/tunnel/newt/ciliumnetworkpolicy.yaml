@@ -1,0 +1,41 @@
+# Newt carries internet traffic into the cluster, so a compromised tunnel must only reach the public Gateway.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: newt
+  namespace: tunnel
+spec:
+  endpointSelector:
+    matchLabels:
+      app: newt
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: UDP
+            - port: "53"
+              protocol: TCP
+    # Service port 80 maps to container port 10080, and Cilium matches the container port.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+            gateway.envoyproxy.io/owning-gateway-name: public
+      toPorts:
+        - ports:
+            - port: "10080"
+              protocol: TCP
+    # Pangolin's floating IP. If it changes, the tunnel stays down until this matches.
+    - toCIDR:
+        - 116.202.179.245/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "51820"
+              protocol: UDP
+            - port: "21820"
+              protocol: UDP
