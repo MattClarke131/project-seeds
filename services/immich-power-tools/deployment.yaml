@@ -19,6 +19,15 @@ spec:
           securityContext:
             runAsNonRoot: true
             runAsUser: 1001
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
           env:
             - name: IMMICH_URL
               value: "http://immich-server.immich.svc.cluster.local:2283"
@@ -51,3 +60,7 @@ spec:
             limits:
               cpu: 100m
               memory: 256Mi
+      volumes:
+        # SQLite file for workflows and settings; its contents are lost when the pod is replaced.
+        - name: data
+          emptyDir: {}
