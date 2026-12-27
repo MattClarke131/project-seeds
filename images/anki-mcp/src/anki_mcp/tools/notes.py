@@ -1,3 +1,4 @@
+import unicodedata
 from typing import Annotated
 
 from anki.collection import AddNoteRequest, Collection, StripHtmlMode
@@ -92,19 +93,32 @@ def set_fields(note: AnkiNote, fields: dict[str, str]) -> None:
         note[name] = html
 
 
-def check_content(note: AnkiNote, allow_duplicates: bool) -> None:
-    """Refuse what Anki's own editor warns about."""
+def is_duplicate(col: Collection, note: AnkiNote) -> bool:
+    # Anki reports one problem per note, so a cloze problem in another field would hide a duplicate.
+    first_only = col.new_note(note.note_type())
+    first_only.id = note.id
+    first_only.fields[0] = note.fields[0]
+    return first_only.fields_check() == NoteFieldsCheckResult.DUPLICATE
+
+
+def check_content(
+    col: Collection,
+    note: AnkiNote,
+    allow_duplicates: bool,
+    known: NoteFieldsCheckResult.ValueType = NoteFieldsCheckResult.NORMAL,
+) -> None:
+    """Refuse what Anki's own editor warns about, except a problem the note is known to have already."""
     note_type, first_field = note.note_type()["name"], note.keys()[0]
-    state = note.fields_check()
-    if state == NoteFieldsCheckResult.DUPLICATE and not allow_duplicates:
+    if not allow_duplicates and is_duplicate(col, note):
         raise ToolError(f"Another {note_type} note has the same {first_field}. Set allow_duplicates to allow it.")
+    state = note.fields_check()
     problem = {
         NoteFieldsCheckResult.EMPTY: f"{first_field} is empty.",
         NoteFieldsCheckResult.MISSING_CLOZE: f"{note_type} needs a cloze deletion, such as {{{{c1::Paris}}}}.",
         NoteFieldsCheckResult.NOTETYPE_NOT_CLOZE: f"It has a cloze deletion, but {note_type} is not a cloze note type.",
         NoteFieldsCheckResult.FIELD_NOT_CLOZE: "It has a cloze deletion in a field that doesn't support one.",
     }.get(state)
-    if problem:
+    if problem and state != known:
         raise ToolError(problem)
 
 
@@ -119,9 +133,9 @@ def build_notes(col: Collection, new_notes: list[NewNote], allow_duplicates: boo
             note = col.new_note(note_type)
             set_fields(note, new.fields)
             note.tags = new.tags
-            check_content(note, allow_duplicates)
-            # Anki compares only with notes already in the collection.
-            key = (note_type["id"], plain_text(col, note.fields[0]))
+            check_content(col, note, allow_duplicates)
+            # Anki compares only with notes already in the collection, and stores text as NFC.
+            key = (note_type["id"], unicodedata.normalize("NFC", plain_text(col, note.fields[0])))
             if key in seen and not allow_duplicates:
                 raise ToolError("It repeats an earlier note in this call.")
             seen.add(key)
@@ -213,10 +227,10 @@ def register(mcp: MCPServer, store: AnkiStore) -> None:
         """Replace the content of some of a note's fields. Keeps its tags, cards and scheduling. Returns the whole note."""
         with changing(store) as col:
             note = get_note(col, id)
-            first_field = note.fields[0]
+            first_field, known = note.fields[0], note.fields_check()
             set_fields(note, fields)
-            # A note that was already a duplicate can still have its other fields edited.
-            check_content(note, allow_duplicates or note.fields[0] == first_field)
+            # A problem the note already had must not block an edit to its other fields.
+            check_content(col, note, allow_duplicates or note.fields[0] == first_field, known)
             col.update_note(note)
             return detail(col, get_note(col, id))
 

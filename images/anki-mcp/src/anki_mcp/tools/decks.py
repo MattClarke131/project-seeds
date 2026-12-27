@@ -2,6 +2,7 @@ from typing import Annotated
 
 from anki.collection import Collection
 from anki.decks import DEFAULT_DECK_ID, DeckDict
+from anki.utils import ids2str
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import AfterValidator, BaseModel, Field
@@ -50,6 +51,12 @@ def get_deck(col: Collection, deck_id: int) -> DeckDict:
     return deck
 
 
+def count_home_cards(col: Collection, deck_ids: list[int]) -> int:
+    """Count the cards that belong to these decks, wherever they are now. A filtered deck only borrows cards."""
+    # odid is the home deck of a card in a filtered deck, and 0 for any other card.
+    return col.db.scalar(f"select count() from cards where iif(odid, odid, did) in {ids2str(deck_ids)}")
+
+
 def check_holds_notes(col: Collection, deck_id: int) -> None:
     """Anki itself accepts a missing or filtered deck here, and leaves cards where no one sees them."""
     deck = get_deck(col, deck_id)
@@ -96,11 +103,11 @@ def register(mcp: MCPServer, store: AnkiStore) -> None:
             deck = get_deck(col, deck_id)
             if deck_id == DEFAULT_DECK_ID:
                 raise ToolError("Anki always keeps the Default deck. Delete its notes instead.")
-            # Deleting a filtered deck only sends its cards back to their own decks.
-            cards = 0 if deck["dyn"] else col.decks.card_count(deck_id, include_subdecks=True)
+            ids = col.decks.deck_and_child_ids(deck_id)
+            cards = count_home_cards(col, ids)
             if cards and not delete_cards:
                 raise ToolError(f"{deck['name']} and its subdecks have {cards} card(s). Set delete_cards to delete them too.")
-            names = [col.decks.name(id) for id in col.decks.deck_and_child_ids(deck_id)]
+            names = [col.decks.name(id) for id in ids]
             before = col.card_count()
             col.decks.remove([deck_id])
             return DeletedDecks(decks=sorted(names), deleted_cards=before - col.card_count())

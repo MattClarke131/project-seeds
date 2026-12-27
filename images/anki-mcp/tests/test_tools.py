@@ -1,5 +1,6 @@
 import asyncio
 import re
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -219,6 +220,13 @@ def test_add_notes_adds_nothing_if_one_note_is_bad(store, note, message):
     assert call(store, "search_notes", query="")["total"] == 1
 
 
+def test_add_notes_matches_accents_stored_differently(store):
+    deck = call(store, "create_deck", name="French")
+    notes = [basic(unicodedata.normalize(form, "Café")) for form in ("NFC", "NFD")]
+    with pytest.raises(ToolError, match="repeats an earlier note"):
+        call(store, "add_notes", deck_id=deck["id"], notes=notes)
+
+
 def test_add_notes_reports_every_problem(store):
     deck = call(store, "create_deck", name="Spanish")
     with pytest.raises(ToolError, match=r"(?s)Note 1: Front is empty.*Note 3: No note type"):
@@ -283,6 +291,26 @@ def test_update_note_can_edit_an_existing_duplicate(store, spanish):
     assert call(store, "update_note", id=spanish["hola"], fields={"Back": "bye"})["fields"]["Back"] == "bye"
 
 
+@pytest.mark.parametrize(
+    ("front", "back", "fields"),
+    [("sums", "{{c1::x}}", {"Front": "maths"}), ("", "x", {"Back": "y"})],
+    ids=["cloze in a Basic note", "empty Front"],
+)
+def test_update_note_ignores_a_problem_the_note_already_had(store, front, back, fields):
+    with store.synced() as col:
+        note_id = add_note(col, "Maths", front, back).id
+    assert call(store, "update_note", id=note_id, fields=fields)["fields"] == {"Front": front, "Back": back} | fields
+
+
+def test_update_note_finds_a_duplicate_behind_an_older_problem(store, spanish):
+    with store.synced() as col:
+        note_id = add_note(col, "Spanish", "cloze", "{{c1::x}}").id
+    with pytest.raises(ToolError, match="same Front"):
+        call(store, "update_note", id=note_id, fields={"Front": "hola"})
+    # The note's own stored text is no duplicate.
+    assert call(store, "update_note", id=note_id, fields={"Front": "<b>cloze</b>"})["fields"]["Front"] == "<b>cloze</b>"
+
+
 def test_delete_notes_reports_what_it_deleted(store, spanish):
     result = call(store, "delete_notes", ids=[spanish["hola"], spanish["hola"], spanish["hablar"]])
     assert [note["preview"] for note in result["notes"]] == ["hola | hello", "hablar | to speak"]
@@ -326,13 +354,37 @@ def test_delete_deck_removes_an_empty_deck(store):
     assert call(store, "delete_deck", deck_id=deck["id"]) == {"decks": ["Empty"], "deleted_cards": 0}
 
 
+def borrow_cards(col, name, search):
+    """Create a filtered deck that takes the matching cards from their home decks."""
+    filtered = col.decks.new_filtered(name)
+    deck = col.decks.get(filtered)
+    deck["terms"] = [[search, 100, 0]]
+    col.decks.save(deck)
+    col.sched.rebuild_filtered_deck(filtered)
+    return filtered
+
+
+def test_delete_deck_ignores_cards_visiting_a_filtered_subdeck(store, spanish):
+    with store.synced() as col:
+        languages = col.decks.id("Languages")
+        cram = borrow_cards(col, "Languages::Cram", "deck:Spanish")
+        assert col.decks.card_count(cram, include_subdecks=False) == 3
+    assert call(store, "delete_deck", deck_id=languages) == {"decks": ["Languages", "Languages::Cram"], "deleted_cards": 0}
+    assert call(store, "search_notes", query="deck:Spanish")["total"] == 3
+
+
+def test_delete_deck_counts_cards_away_in_a_filtered_deck(store, spanish):
+    with store.synced() as col:
+        borrow_cards(col, "Cram", "deck:Spanish")
+    deck_id = deck_ids(store)["Spanish"]
+    with pytest.raises(ToolError, match="have 3 card"):
+        call(store, "delete_deck", deck_id=deck_id)
+    assert call(store, "delete_deck", deck_id=deck_id, delete_cards=True)["deleted_cards"] == 3
+
+
 def test_delete_deck_keeps_a_filtered_decks_cards(store, spanish):
     with store.synced() as col:
-        filtered = col.decks.new_filtered("Cram")
-        deck = col.decks.get(filtered)
-        deck["terms"] = [["deck:Spanish", 100, 0]]
-        col.decks.save(deck)
-        col.sched.rebuild_filtered_deck(filtered)
+        filtered = borrow_cards(col, "Cram", "deck:Spanish")
         assert col.decks.card_count(filtered, include_subdecks=False) == 3
     assert call(store, "delete_deck", deck_id=filtered)["deleted_cards"] == 0
     assert call(store, "search_notes", query="deck:Spanish")["total"] == 3
