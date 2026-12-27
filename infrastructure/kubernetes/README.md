@@ -16,8 +16,7 @@ kubernetes/
 │   └── daemonset.yaml
 ├── ingress/              # Nginx Ingress Controller
 │   ├── namespace.yaml
-│   ├── values.yaml
-│   └── test-ingress.yaml
+│   └── values.yaml
 ├── observability/        # Monitoring stack
 │   ├── namespace.yaml
 │   ├── kube-prometheus-stack/
