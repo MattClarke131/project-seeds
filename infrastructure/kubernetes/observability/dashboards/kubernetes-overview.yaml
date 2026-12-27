@@ -280,8 +280,8 @@ data:
                   }
                 ]
               },
-              "unit": "s",
-              "decimals": 0
+              "unit": "dtdurations",
+              "decimals": 1
             },
             "overrides": []
           },
