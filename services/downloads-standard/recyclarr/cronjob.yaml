@@ -13,6 +13,12 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: recyclarr
               image: ghcr.io/recyclarr/recyclarr:8.7.1
@@ -35,6 +41,11 @@ spec:
                       key: api-key
                 - name: COMPlus_EnableDiagnostics
                   value: "0"
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
               volumeMounts:
                 - name: config
                   mountPath: /config/recyclarr.yml

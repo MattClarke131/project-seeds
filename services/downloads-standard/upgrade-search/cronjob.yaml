@@ -13,6 +13,12 @@ spec:
       template:
         spec:
           restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: upgrade-search
               image: python:3.14-alpine
@@ -51,6 +57,11 @@ spec:
                   value: "365"
                 - name: OLD_CONTENT_START_INTERVAL
                   value: "30"
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
               volumeMounts:
                 - name: script
                   mountPath: /scripts
