@@ -33,6 +33,6 @@ def test_every_tool_has_an_integration_test(tmp_path):
     marked = set()
     for path in (PACKAGE / "tests/integration").glob("test_*.py"):
         marked |= set(re.findall(r'@pytest\.mark\.tool\("([a-z_]+)"\)', path.read_text()))
-    store = AnkiStore(tmp_path / "collection.anki2", lambda col: None)
+    store = AnkiStore(tmp_path / "collection.anki2", lambda col: None, lambda col: None)
     tools = {tool.name for tool in asyncio.run(build_server(store).list_tools())}
     assert tools - marked == set()
