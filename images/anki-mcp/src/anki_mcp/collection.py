@@ -92,6 +92,14 @@ def rows_written(col: Collection) -> int:
     return col.db.scalar("select total_changes()")
 
 
+def may_have_changed(col: Collection, writes: int) -> bool:
+    """Whether rows were written since `writes`. Assumes so if the collection is too broken to ask."""
+    try:
+        return rows_written(col) != writes
+    except Exception:
+        return True
+
+
 class AnkiStore:
     """One collection, synced before each use. Tools run in worker threads, so a lock serializes them."""
 
@@ -123,7 +131,7 @@ class AnkiStore:
                     self._push_change(col)
             except BaseException:
                 # Otherwise the next sync would push a change the client was told had failed.
-                if rows_written(col) != writes:
+                if may_have_changed(col, writes):
                     self._discard()
                 raise
 
@@ -162,4 +170,5 @@ class AnkiStore:
     def _discard(self) -> None:
         """Drop the local copy. The next use deletes its files and downloads it again."""
         col, self._col = self._col, None
-        col.close()
+        with suppress(Exception):
+            col.close()

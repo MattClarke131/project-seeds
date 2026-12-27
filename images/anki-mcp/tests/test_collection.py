@@ -86,6 +86,38 @@ def test_store_drops_a_half_finished_change(tmp_path):
         store.close()
 
 
+def test_store_recovers_if_the_collection_breaks_during_a_change(tmp_path):
+    store = AnkiStore(tmp_path / "collection.anki2", no_sync, no_sync)
+    try:
+        with pytest.raises(RuntimeError, match="original"), store.changing() as col:
+            col.decks.id("Spanish")
+            col.close()
+            raise RuntimeError("original")
+        with store.synced() as col:
+            assert col.decks.id_for_name("Spanish") is None
+    finally:
+        store.close()
+
+
+def test_store_keeps_the_first_error_if_closing_fails(tmp_path, monkeypatch):
+    store = AnkiStore(tmp_path / "collection.anki2", no_sync, no_sync)
+    try:
+        with pytest.raises(RuntimeError, match="original"), store.changing() as col:
+            col.decks.id("Spanish")
+            close = col.close
+
+            def close_then_fail():
+                close()
+                raise OSError("close failed")
+
+            monkeypatch.setattr(col, "close", close_then_fail)
+            raise RuntimeError("original")
+        with store.synced() as col:
+            assert col.decks.id_for_name("Spanish") is None
+    finally:
+        store.close()
+
+
 def test_store_ignores_a_copy_left_by_a_crash(tmp_path):
     path = tmp_path / "collection.anki2"
     leftover = Collection(str(path))
