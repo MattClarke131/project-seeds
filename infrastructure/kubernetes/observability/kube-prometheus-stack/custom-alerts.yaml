@@ -632,3 +632,23 @@ spec:
               No dependency update PRs will open until it succeeds. Check the
               latest run with `kubectl logs -n ci-cd job/<name>`
               (names from `kubectl get jobs -n ci-cd`).
+
+    - name: custom-postgres-backup
+      rules:
+        # The creation time covers a job that has never succeeded.
+        - alert: PostgresBackupNotSucceeding
+          expr: |
+            time() - (
+              kube_cronjob_status_last_successful_time{namespace="postgres-backup"}
+              or kube_cronjob_created{namespace="postgres-backup"}
+            ) > 26 * 3600
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.cronjob }} has had no successful run for over a day."
+            description: >-
+              No new Postgres backup reached R2. Existing copies are kept until
+              it succeeds. Check the latest run with
+              `kubectl logs -n postgres-backup job/<name> --all-containers`
+              (names from `kubectl get jobs -n postgres-backup`).
