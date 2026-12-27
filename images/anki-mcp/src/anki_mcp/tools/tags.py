@@ -12,6 +12,6 @@ class TagList(BaseModel):
 def register(mcp: MCPServer, store: AnkiStore) -> None:
     @mcp.tool(annotations=READ_ONLY)
     def list_tags() -> TagList:
-        """List every tag in the collection."""
+        """List every tag in the collection. Anki keeps unused tags, so some may match no notes."""
         with reading(store) as col:
             return TagList(tags=sorted(col.tags.all(), key=str.lower))
