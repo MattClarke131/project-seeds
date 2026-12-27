@@ -1,7 +1,7 @@
 # Migrated from a manually-run `helm install/upgrade` (see README.md) as
 # part of #15 - Flux now owns this release. Values transcribed from the
 # old standalone values.yaml (removed, now redundant with spec.values
-# below). Still relies on the json-exporter-jellyfin-token Secret - see
+# below). Still relies on two Secrets created by hand - see
 # README.md - excluded from this kustomization the same as
 # renovate-github-token/newt-auth were.
 #
@@ -50,6 +50,12 @@ spec:
         - name: gluetun-publicip
           url: http://qbittorrent-vpn.downloads-standard.svc.cluster.local:8000/v1/publicip/ip
           module: gluetun_publicip
+        # Hourly, so queries need last_over_time to bridge Prometheus's 5 minute lookback.
+        - name: cloudflare-r2
+          url: https://api.cloudflare.com/client/v4/graphql
+          module: cloudflare_r2
+          interval: 1h
+          scrapeTimeout: 30s
 
     # Template only - ${JELLYFIN_TOKEN} gets substituted at pod startup by
     # the render-config init container below, reading from a Secret. Never
@@ -108,6 +114,26 @@ spec:
                   organization: '{ .organization }'
                 values:
                   info: 1
+          # Peak size per bucket over 24 hours, because R2 bills on each day's peak.
+          # Avoid GraphQL variables here: envsubst would blank out their $names.
+          cloudflare_r2:
+            headers:
+              Content-Type: application/json
+              Authorization: "Bearer ${CLOUDFLARE_API_TOKEN}"
+            body:
+              templatize: true
+              content: |
+                {"query": "{ viewer { accounts(filter: {accountTag: \"${CLOUDFLARE_ACCOUNT_ID}\"}) { r2StorageAdaptiveGroups(limit: 1000, filter: {datetime_geq: \"{{ dateInZone "2006-01-02T15:04:05Z" (now | dateModify "-24h") "UTC" }}\"}) { max { payloadSize metadataSize } dimensions { bucketName } } } } }"}
+            metrics:
+              - name: cloudflare_r2
+                type: object
+                help: Peak R2 bucket size over the last 24 hours
+                path: '{ .data.viewer.accounts[*].r2StorageAdaptiveGroups[*] }'
+                labels:
+                  bucket: '{ .dimensions.bucketName }'
+                values:
+                  payload_bytes: '{ .max.payloadSize }'
+                  metadata_bytes: '{ .max.metadataSize }'
 
     # Renders the real config (with the actual token) onto a shared
     # emptyDir at startup. The chart always mounts its own ConfigMap (the
@@ -127,6 +153,19 @@ spec:
               secretKeyRef:
                 name: json-exporter-jellyfin-token
                 key: token
+          # Optional, so a missing Secret cannot stop the Jellyfin and VPN metrics.
+          - name: CLOUDFLARE_API_TOKEN
+            valueFrom:
+              secretKeyRef:
+                name: json-exporter-cloudflare
+                key: token
+                optional: true
+          - name: CLOUDFLARE_ACCOUNT_ID
+            valueFrom:
+              secretKeyRef:
+                name: json-exporter-cloudflare
+                key: account-id
+                optional: true
         volumeMounts:
           - name: config-configmap-volume
             mountPath: /template/config.yml
