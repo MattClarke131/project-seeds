@@ -4,7 +4,8 @@ metadata:
   name: signal-cli-rest-api
   namespace: signal-messaging
 spec:
-  replicas: 1
+  # Off until the Signal setup is rebuilt.
+  replicas: 0
   selector:
     matchLabels:
       app: signal-cli-rest-api
@@ -13,6 +14,12 @@ spec:
       labels:
         app: signal-cli-rest-api
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: signal-cli-rest-api
           image: bbernhard/signal-cli-rest-api:0.102
@@ -21,6 +28,14 @@ spec:
           env:
             - name: MODE
               value: json-rpc
+            # s6-overlay refuses to boot on a root-owned emptyDir at /run without this.
+            - name: S6_YES_I_WANT_A_WORLD_WRITABLE_RUN_BECAUSE_KUBERNETES
+              value: "1"
+          securityContext:
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
           resources:
             requests:
               cpu: 5m
@@ -31,10 +46,19 @@ spec:
           volumeMounts:
             - name: signal-cli-data
               mountPath: /home/.local/share/signal-cli
+            - name: run
+              mountPath: /run
+            # signal-cli unpacks its native library here.
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: signal-cli-data
           persistentVolumeClaim:
             claimName: signal-cli-data
+        - name: run
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}
 ---
 apiVersion: v1
 kind: Service
