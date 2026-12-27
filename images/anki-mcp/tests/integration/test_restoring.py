@@ -1,6 +1,7 @@
 """A backup brings back what was deleted, on every device."""
 
 from datetime import UTC, datetime
+from pathlib import Path
 
 from anki.collection import Collection
 
@@ -26,7 +27,7 @@ def test_restore_reaches_every_device(phone, mcp, sync_server, tmp_path):
     # Restore as the README describes: import the package on one device, then upload it.
     path = phone.col.path
     phone.col.close()
-    unpack(package, tmp_path / "phone" / "collection.anki2")
+    unpack(package, Path(path))
     phone.col = Collection(path)
     assert phone.col.sync_collection(phone.auth, sync_media=False).required == Required.FULL_SYNC
     phone.replace_server_collection()

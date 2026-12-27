@@ -1,8 +1,16 @@
 from datetime import UTC, datetime, timedelta
 
 import pytest
-from anki.collection import Collection
+from anki.collection import (
+    Collection,
+    ExportAnkiPackageOptions,
+    ImportAnkiPackageOptions,
+    ImportAnkiPackageRequest,
+    NoteIdsLimit,
+)
+from anki.import_export_pb2 import ImportAnkiPackageUpdateCondition as UpdateNotes
 
+from anki_mcp import backup
 from anki_mcp.backup import BackupFailed, back_up, unpack
 
 NOW = datetime(2026, 12, 18, 5, tzinfo=UTC)
@@ -41,3 +49,57 @@ def test_empty_collection_leaves_older_backups_alone(tmp_path):
 def test_backup_must_keep_at_least_one(tmp_path):
     with pytest.raises(BackupFailed, match="at least 1"):
         back_up(with_one_note, tmp_path, keep=0, now=NOW)
+
+
+def test_failed_check_leaves_only_the_older_backups(tmp_path, monkeypatch):
+    back_up(with_one_note, tmp_path, keep=1, now=NOW)
+
+    def fail(package, collection):
+        raise RuntimeError("bad package")
+
+    monkeypatch.setattr(backup, "unpack", fail)
+    with pytest.raises(RuntimeError, match="bad package"):
+        back_up(with_one_note, tmp_path, keep=1, now=NOW + timedelta(days=1))
+    assert [p.name[11:21] for p in tmp_path.iterdir()] == ["2026-12-18"]
+
+
+@pytest.mark.parametrize("damage", ["edited", "deleted"])
+def test_restoring_some_notes_as_the_readme_describes(tmp_path, damage):
+    normal = Collection(str(tmp_path / "normal.anki2"))
+    with_one_note(normal)
+    [note_id] = normal.find_notes("")
+    normal.sched.set_due_date(normal.find_cards(""), "5")
+    saved = tmp_path / "saved.colpkg"
+    normal.export_collection_package(str(saved), include_media=False, legacy=False)
+    normal.reopen()
+    if damage == "edited":
+        # Note times are in whole seconds, and the backup must be the older copy.
+        normal.db.execute("update notes set mod = mod - 60")
+        normal.export_collection_package(str(saved), include_media=False, legacy=False)
+        normal.reopen()
+        note = normal.get_note(note_id)
+        note["Front"] = "overwritten"
+        normal.update_note(note)
+    else:
+        normal.remove_notes([note_id])
+
+    unpack(saved, tmp_path / "new.anki2")
+    new = Collection(str(tmp_path / "new.anki2"))
+    some = tmp_path / "some.apkg"
+    try:
+        new.export_anki_package(
+            out_path=str(some), options=ExportAnkiPackageOptions(with_scheduling=True), limit=NoteIdsLimit([note_id])
+        )
+    finally:
+        new.close()
+
+    try:
+        options = ImportAnkiPackageOptions(
+            with_scheduling=True, update_notes=UpdateNotes.IMPORT_ANKI_PACKAGE_UPDATE_CONDITION_ALWAYS
+        )
+        normal.import_anki_package(ImportAnkiPackageRequest(package_path=str(some), options=options))
+        [restored] = normal.find_notes("")
+        assert normal.get_note(restored)["Front"] == "hola"
+        assert [card.ivl for card in normal.get_note(restored).cards()] == [5]
+    finally:
+        normal.close()

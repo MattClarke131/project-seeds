@@ -32,6 +32,9 @@ kubectl -n anki delete job anki-backup-manual
    ```
 2. Choose how to restore it in Anki desktop:
    - **Everything:** File, Import, then pick `restore.colpkg`. This replaces the whole collection, including any reviews since the backup.
-   - **Only some notes:** switch to a new profile and import it there. Export the notes you want as `.apkg`, then import that into your normal profile and sync as usual. Skip the next step.
+   - **Only some notes:** use a new profile, then sync your normal one as usual. Skip steps 3 and 4.
+     1. Switch to a new profile and import `restore.colpkg` there.
+     2. Export only the notes you want as `.apkg`, with "Include scheduling information" on. Without it, deleted notes come back as new cards.
+     3. Switch to your normal profile and import the `.apkg`, with "Import any learning progress" on and "Update notes" set to "Always". The default, "If newer", keeps an edited note as it is and shows no error.
 3. Sync the desktop. Anki asks which side to keep: choose the upload.
 4. Sync each other device and choose the download. anki-mcp downloads the restored collection by itself.

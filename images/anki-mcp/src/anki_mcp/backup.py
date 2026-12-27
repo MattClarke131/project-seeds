@@ -37,28 +37,32 @@ def back_up(sync: Callable[[Collection], None], directory: Path, keep: int, now:
     if keep < 1:
         raise BackupFailed("ANKI_BACKUP_KEEP must be at least 1")
     incoming = directory / ".incoming.colpkg"
-    with TemporaryDirectory() as tmp:
-        col = Collection(str(Path(tmp) / "collection.anki2"))
-        try:
-            sync(col)
-            expected = counts(col)
-            if expected[0] == 0:
-                # Saving this daily would push every useful backup out.
-                raise BackupFailed("The collection has no notes, so the older backups were left alone.")
-            col.export_collection_package(str(incoming), include_media=False, legacy=False)
-        finally:
-            col.close()
+    try:
+        with TemporaryDirectory() as tmp:
+            col = Collection(str(Path(tmp) / "collection.anki2"))
+            try:
+                sync(col)
+                expected = counts(col)
+                if expected[0] == 0:
+                    # Saving this daily would push every useful backup out.
+                    raise BackupFailed("The collection has no notes, so the older backups were left alone.")
+                col.export_collection_package(str(incoming), include_media=False, legacy=False)
+            finally:
+                col.close()
 
-        restored_path = Path(tmp) / "restored.anki2"
-        unpack(incoming, restored_path)
-        restored = Collection(str(restored_path))
-        try:
-            if counts(restored) != expected:
-                raise BackupFailed(f"The package holds {counts(restored)} notes and cards, not {expected}.")
-        finally:
-            restored.close()
+            restored_path = Path(tmp) / "restored.anki2"
+            unpack(incoming, restored_path)
+            restored = Collection(str(restored_path))
+            try:
+                if counts(restored) != expected:
+                    raise BackupFailed(f"The package holds {counts(restored)} notes and cards, not {expected}.")
+            finally:
+                restored.close()
 
-    package = incoming.rename(directory / f"collection-{now:%Y-%m-%dT%H%M%SZ}.colpkg")
+        package = incoming.rename(directory / f"collection-{now:%Y-%m-%dT%H%M%SZ}.colpkg")
+    finally:
+        # Left behind only when something failed.
+        incoming.unlink(missing_ok=True)
     for old in sorted(directory.glob("collection-*.colpkg"))[:-keep]:
         old.unlink()
     return package
