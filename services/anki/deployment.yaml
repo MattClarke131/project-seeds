@@ -26,7 +26,7 @@ spec:
           type: RuntimeDefault
       containers:
       - name: anki-sync-server
-        image: ghcr.io/mattclarke131/anki-sync-server:26.11
+        image: ghcr.io/mattclarke131/anki-sync-server:26.11@sha256:704749ac4a35426477df5aa6de7c961faaff8bb197bd611ad19db3ccd9c1e1fc
         securityContext:
           readOnlyRootFilesystem: true
           allowPrivilegeEscalation: false
