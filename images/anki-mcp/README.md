@@ -20,7 +20,7 @@ tests/                         # unit tests; also check the gateway allowlist an
 tests/integration/             # real sync clients against a real sync server
 ```
 
-The same image holds `anki-backup`, the daily job in [services/anki/anki-backup](../../services/anki/anki-backup/README.md).
+The same image holds `anki-backup`, the daily and monthly jobs in [services/anki/anki-backup](../../services/anki/anki-backup/README.md).
 
 ## Settings
 | Variable | Meaning |
@@ -32,6 +32,7 @@ The same image holds `anki-backup`, the daily job in [services/anki/anki-backup]
 | `PORT` | HTTP port, default `8080`. MCP is served at `/mcp` |
 | `ANKI_BACKUP_DIR` | `anki-backup` only: where packages go, default `/backup` |
 | `ANKI_BACKUP_KEEP` | `anki-backup` only: how many to keep, default `60` |
+| `ANKI_BACKUP_MEDIA` | `anki-backup` only: `true` includes images and audio, default off |
 
 ## Development
 ```sh

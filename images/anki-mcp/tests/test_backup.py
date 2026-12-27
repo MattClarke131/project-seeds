@@ -63,6 +63,38 @@ def test_failed_check_leaves_only_the_older_backups(tmp_path, monkeypatch):
     assert [p.name[11:21] for p in tmp_path.iterdir()] == ["2026-12-18"]
 
 
+def with_media(files):
+    def download(col):
+        for name, data in files.items():
+            col.media.write_data(name, data)
+
+    return download
+
+
+def test_media_is_saved_when_asked(tmp_path):
+    package = back_up(with_one_note, tmp_path / "monthly", keep=1, now=NOW, download_media=with_media({"a.jpg": b"img"}))
+    unpack(package, tmp_path / "restored.anki2")
+    assert (tmp_path / "restored.media" / "a.jpg").read_bytes() == b"img"
+
+
+def test_missing_media_leaves_older_backups_alone(tmp_path):
+    back_up(with_one_note, tmp_path, keep=1, now=NOW, download_media=with_media({"a.jpg": b"img"}))
+    with pytest.raises(BackupFailed, match="no media"):
+        back_up(with_one_note, tmp_path, keep=1, now=NOW + timedelta(days=1), download_media=with_media({}))
+    assert [p.name[11:21] for p in tmp_path.iterdir()] == ["2026-12-18"]
+
+
+def test_damaged_media_fails_the_check(tmp_path, monkeypatch):
+    def unpack_damaged(package, collection):
+        unpack(package, collection)
+        (collection.with_suffix(".media") / "a.jpg").write_bytes(b"bad")
+
+    monkeypatch.setattr(backup, "unpack", unpack_damaged)
+    with pytest.raises(BackupFailed, match="media does not match"):
+        back_up(with_one_note, tmp_path, keep=1, now=NOW, download_media=with_media({"a.jpg": b"img"}))
+    assert list(tmp_path.iterdir()) == []
+
+
 @pytest.mark.parametrize("damage", ["edited", "deleted"])
 def test_restoring_some_notes_as_the_readme_describes(tmp_path, damage):
     normal = Collection(str(tmp_path / "normal.anki2"))
