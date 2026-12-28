@@ -184,6 +184,21 @@ spec:
               is reachable at its LoadBalancer IP (`kubectl get svc -n
               observability graphite-exporter`).
 
+    - name: custom-truenas-config-backup
+      rules:
+        # The metric is 0 until the first success, so this also covers a backup that never worked.
+        - alert: TrueNASConfigBackupNotSucceeding
+          expr: time() - max(scale_truenas_config_backup_last_success) > 26 * 3600
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "sleipnir's TrueNAS config has had no successful backup for over a day."
+            description: >-
+              No new config backup reached R2. Existing copies are kept until
+              it succeeds. Run `sudo /mnt/sleipnir/scripts/backup_config.sh`
+              on sleipnir to see the error.
+
     - name: custom-drive-health-records
       rules:
         # One name and label set (host, model, serial) per value, whichever exporter it came from:
