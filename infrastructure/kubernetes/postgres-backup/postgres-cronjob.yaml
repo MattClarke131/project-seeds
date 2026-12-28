@@ -46,9 +46,9 @@ spec:
                     secretKeyRef:
                       name: postgres-backup-role
                       key: password
-                # Logs and caches the apps rebuild.
+                # Logs and caches the apps rebuild, and Grafana, whose dashboards are in git.
                 - name: SKIP_DATABASES
-                  value: "-(log|cache)$"
+                  value: "-(log|cache)$|^grafana$"
                 - name: SKIP_TABLE_DATA
                   value: "autobrr:release autobrr:release_action_status"
               securityContext:
@@ -106,7 +106,7 @@ spec:
                 - name: RCLONE_CONFIG_DUMPS_TYPE
                   value: crypt
                 - name: RCLONE_CONFIG_DUMPS_REMOTE
-                  value: r2:labmatt-postgres-backups
+                  value: r2:labmatt-cluster-backups
                 # Encrypt contents only, so runs stay readable in the dashboard.
                 - name: RCLONE_CONFIG_DUMPS_FILENAME_ENCRYPTION
                   value: "off"

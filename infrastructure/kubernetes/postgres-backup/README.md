@@ -1,6 +1,6 @@
 # Postgres backups
 
-Nightly `pg_dump` of both Postgres clusters to the R2 bucket `labmatt-postgres-backups`.
+Nightly `pg_dump` of both Postgres clusters to the R2 bucket `labmatt-cluster-backups`.
 
 | Job | Cluster | Time (UTC) |
 |---|---|---|
@@ -11,7 +11,7 @@ Each run lands in `<cluster>/daily/<time>/`. About once a week it is also stored
 `<cluster>/weekly/<time>/`. One copy of both clusters was about 90 MB in December 2026.
 
 - **New databases** are included automatically.
-- **Skipped:** databases ending in `-log` or `-cache`, and the rows of autobrr's release history.
+- **Skipped:** databases ending in `-log` or `-cache`, Grafana (its dashboards are in git), and the rows of autobrr's release history.
 - **Not included:** Immich's photos, role passwords and other Secrets.
 
 ## Retention
@@ -29,10 +29,10 @@ Never add a lifecycle rule that deletes objects: it would keep deleting while ba
 
 Do this before Flux first applies this folder.
 
-1. Create a private R2 bucket named `labmatt-postgres-backups`.
+1. Create a private R2 bucket named `labmatt-cluster-backups`.
 2. In the bucket's Settings → Bucket lock rules, add a rule with an empty prefix and a
    retention of 6 days.
-3. Under R2 → Manage API Tokens, create a token named `postgres-backups`:
+3. Under R2 → Manage API Tokens, create a token named `cluster-backups`:
    - Permission: **Object Read & Write**
    - Scope: **Apply to specific buckets only** → that bucket
 4. Generate a long passphrase in Bitwarden. Save the R2 keys and endpoint there too.
@@ -52,7 +52,7 @@ kubectl create job -n postgres-backup --from=cronjob/immich-db-dump "immich-db-d
 
    ```bash
    export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare
-   export RCLONE_CONFIG_DUMPS_TYPE=crypt RCLONE_CONFIG_DUMPS_REMOTE=r2:labmatt-postgres-backups
+   export RCLONE_CONFIG_DUMPS_TYPE=crypt RCLONE_CONFIG_DUMPS_REMOTE=r2:labmatt-cluster-backups
    export RCLONE_CONFIG_DUMPS_FILENAME_ENCRYPTION=off RCLONE_CONFIG_DUMPS_DIRECTORY_NAME_ENCRYPTION=false
    read -rs RCLONE_CONFIG_R2_ENDPOINT && export RCLONE_CONFIG_R2_ENDPOINT
    read -rs RCLONE_CONFIG_R2_ACCESS_KEY_ID && export RCLONE_CONFIG_R2_ACCESS_KEY_ID
@@ -79,5 +79,5 @@ kubectl create job -n postgres-backup --from=cronjob/immich-db-dump "immich-db-d
 
 4. Check the data, then drop `restore_test` and delete `./restore`. The files are not encrypted.
 
-After losing a whole cluster, recreate the role Secrets and the empty `-log` and `-cache`
-databases before starting the apps.
+After losing a whole cluster, recreate the role Secrets and the empty `-log`, `-cache` and
+`grafana` databases before starting the apps.
