@@ -83,7 +83,9 @@ def backups(limit):
     postgres_time = "max by (namespace, cnpg_cluster) (cnpg_collector_last_available_backup_timestamp)"
 
     def job_age(cronjob):
-        metric = f'kube_cronjob_status_last_successful_time{{cronjob="{cronjob}"}}'
+        # Falls back to the creation time, so a job that never succeeds still shows.
+        metric = (f'kube_cronjob_status_last_successful_time{{cronjob="{cronjob}"}}'
+                  f' or kube_cronjob_created{{cronjob="{cronjob}"}}')
         return f"time() - max by (namespace, cronjob) ({metric}) > {max_age}"
 
     no_edge_job = 'absent(kube_cronjob_status_last_successful_time{cronjob="edge-backup"})'
@@ -95,10 +97,12 @@ def backups(limit):
             row(f"(time() - {postgres_time} > {max_age}) and {postgres_time} > 0",
                 "cnpg_cluster", "Postgres backup over 2 days old"),
             row(job_age("etcd-snapshot"), "cronjob", "etcd snapshot over 2 days old"),
+            row(job_age("etcd-offsite"), "cronjob", "etcd copy in R2 over 2 days old"),
             tag(tag(no_edge_job, "name", "edge server"), "issue", "No scheduled backup (#516)"),
             row(job_age("edge-backup"), "cronjob", "Edge backup over 2 days old")),
         needs=["cnpg_collector_last_available_backup_timestamp",
-               'kube_cronjob_status_last_successful_time{cronjob="etcd-snapshot"}'],
+               'kube_cronjob_status_last_successful_time{cronjob="etcd-snapshot"}',
+               'kube_cronjob_created{cronjob="etcd-offsite"}'],
         hide=["Value", "cnpg_cluster", "cronjob"])
 
 
