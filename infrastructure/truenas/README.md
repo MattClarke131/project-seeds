@@ -87,17 +87,26 @@ and pool key in it, and the SSH keys of the admin users.
    - Endpoint URL (under Advanced Settings): `https://<account id>.r2.cloudflarestorage.com`
 
    Verify Credential may fail, because the token can't list buckets. Save it anyway.
-4. On a Mac, create the key pair. Leave the passphrase out, because Bitwarden protects the key:
+4. On a Mac, create the key pair (`brew install gnupg` first):
    ```bash
-   brew install gnupg
-   gpg --batch --passphrase '' --quick-generate-key sleipnir-config-backup default default never
-   gpg --armor --export sleipnir-config-backup > infrastructure/truenas/scripts/config-backup.pub.asc
-   gpg --armor --export-secret-keys sleipnir-config-backup | pbcopy
+   mkdir -m 700 /tmp/key-new /tmp/key-test
+   gpg --homedir /tmp/key-new --batch --passphrase '' --quick-generate-key sleipnir-config-backup default default never
+   gpg --homedir /tmp/key-new --armor --export sleipnir-config-backup >| infrastructure/truenas/scripts/config-backup.pub.asc
+   gpg --homedir /tmp/key-new --armor --export-secret-keys sleipnir-config-backup | pbcopy
    ```
-   Paste the private key into a Bitwarden secure note, then clear the clipboard and delete the local copy:
+   Paste the private key into the **Notes** field of a Bitwarden secure note. Other fields drop the line breaks,
+   which breaks the key.
+
+   Test the saved copy. Run this, then paste the note from Bitwarden. Nothing shows while you paste, and the key
+   stays out of the shell history:
+   ```bash
+   echo 'Paste the key, then press Enter:'; stty -echo; sed '/END PGP PRIVATE KEY BLOCK/q' | gpg --homedir /tmp/key-test --import; stty echo
+   echo it-works | gpg --homedir /tmp/key-test --trust-model always --recipient-file infrastructure/truenas/scripts/config-backup.pub.asc --encrypt | gpg --homedir /tmp/key-test --decrypt
+   ```
+   Only after it prints `it-works`, delete the local copies:
    ```bash
    pbcopy < /dev/null
-   gpg --delete-secret-and-public-key sleipnir-config-backup
+   rm -rf /tmp/key-new /tmp/key-test
    ```
 5. Copy `backup_config.sh`, `send_zpool_metrics.sh` and `config-backup.pub.asc` to
    `/mnt/sleipnir/scripts/`, owned by root.
@@ -107,14 +116,18 @@ and pool key in it, and the SSH keys of the admin users.
 ### Restore
 
 1. In the Cloudflare dashboard, download the newest file under `daily/`.
-2. Copy the private key from Bitwarden, import it, and decrypt:
+2. Run this, then paste the private key from Bitwarden:
    ```bash
-   pbpaste | gpg --import
-   gpg --output config.tar --decrypt <file>.tar.gpg
+   mkdir -m 700 /tmp/key-test
+   echo 'Paste the key, then press Enter:'; stty -echo; sed '/END PGP PRIVATE KEY BLOCK/q' | gpg --homedir /tmp/key-test --import; stty echo
+   ```
+   Then decrypt the file:
+   ```bash
+   gpg --homedir /tmp/key-test --output config.tar --decrypt <file>.tar.gpg
    ```
 3. Upload `config.tar` under System > Advanced Settings > Manage Configuration > Upload File.
    TrueNAS restarts afterwards.
-4. Delete `config.tar`, which holds the pool key in plain text, and the imported private key.
+4. Delete `config.tar`, which holds the pool key in plain text, and `/tmp/key-test`.
 
 ## ZFS snapshot policy (sleipnir/k8s)
 
