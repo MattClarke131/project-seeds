@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: etcd-snapshots
+spec:
+  capacity:
+    storage: 20Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  nfs:
+    server: 10.0.10.20
+    # nfs-provisioner created this folder. Reusing it keeps the existing snapshots.
+    path: /mnt/sleipnir/k8s/etcd-backup-etcd-snapshots-pvc-40c05295-66b6-4ebb-8458-d4c716164b1b
+  mountOptions:
+    - nfsvers=4.1
+    - hard

@@ -24,6 +24,13 @@ kubectl create secret generic etcd-backup-talosconfig -n etcd-backup \
 rm /tmp/etcd-backup-talosconfig
 ```
 
+## Storage
+
+Snapshots live on a static NFS PV ([`pv.yaml`](pv.yaml)) that points at a fixed
+TrueNAS folder. It needs no provisioner, and a recreated PVC rebinds to the
+same snapshots. If the PVC is deleted, the PV stays `Released` and must be
+deleted too, so that Flux can recreate both. `Retain` keeps the files.
+
 ## On-demand snapshot
 
 Run [`snapshot-now.sh`](snapshot-now.sh) before a risky change. It runs the

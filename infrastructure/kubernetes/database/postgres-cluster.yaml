@@ -70,12 +70,22 @@ spec:
         login: true
         passwordSecret:
           name: postgres-prowlarr
+      # Read-only, for the nightly dumps in ../postgres-backup.
+      - name: backup
+        ensure: present
+        login: true
+        inRoles:
+          - pg_read_all_data
+        passwordSecret:
+          name: postgres-backup-role
   postgresql:
     pg_hba:
       # Must come first. Each per-app block's `all all reject` line
       # below would otherwise catch postgres too, blocking superuser
       # access to that app's database by name.
       - host all postgres all scram-sha-256
+      # Same reason: the backup role reads every database.
+      - host all backup all scram-sha-256
 
       - host sonarr-standard-main,sonarr-standard-log sonarr all scram-sha-256
       - host sonarr-standard-main,sonarr-standard-log all all reject
