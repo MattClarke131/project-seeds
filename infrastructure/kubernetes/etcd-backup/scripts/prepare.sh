@@ -14,6 +14,10 @@ fi
 
 # etcd ends every snapshot with the SHA-256 of the bytes before it.
 size=$(stat -c %s "$snapshot")
+if [ "$((size % 512))" -ne 32 ]; then
+  echo "$snapshot has no checksum, so it is probably truncated ($size bytes)" >&2
+  exit 1
+fi
 expected=$(tail -c 32 "$snapshot" | hexdump -ve '1/1 "%02x"')
 actual=$(head -c "$((size - 32))" "$snapshot" | sha256sum | cut -d' ' -f1)
 if [ "$expected" != "$actual" ]; then

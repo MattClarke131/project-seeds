@@ -39,6 +39,9 @@ Do this before Flux first applies this folder.
    **Without the passphrase, no backup can be restored.**
 5. Run [`./setup-secrets.sh`](setup-secrets.sh).
 
+The [etcd off-site copy](../etcd-backup/README.md#off-site-copy) also uses `scripts/upload.sh` and
+a copy of `r2-credentials`. After changing the R2 key or passphrase, copy the Secret there again.
+
 ## Run a backup now
 
 ```bash

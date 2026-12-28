@@ -115,6 +115,7 @@ spec:
                   readOnly: true
                 - name: work
                   mountPath: /work
+                  readOnly: true
                 - name: tmp
                   mountPath: /tmp
           volumes:

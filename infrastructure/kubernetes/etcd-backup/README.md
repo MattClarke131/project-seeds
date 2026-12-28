@@ -47,7 +47,10 @@ kubectl get secret -n postgres-backup r2-credentials -o json |
   kubectl apply -f -
 ```
 
-Repeat it after changing the R2 key or passphrase. To upload now:
+Repeat it after changing the R2 key or passphrase.
+
+To upload now, run the command below. It uploads today's (UTC) snapshot, so before 03:00 UTC,
+or for a fresh copy, run [`snapshot-now.sh`](snapshot-now.sh) first.
 
 ```bash
 kubectl create job -n etcd-backup --from=cronjob/etcd-offsite "etcd-offsite-$(date +%s)"
@@ -63,7 +66,7 @@ snapshot file is named by date, so it replaces that day's 03:00 snapshot.
 
 If TrueNAS is gone, set up rclone as in the
 [Postgres restore steps](../postgres-backup/README.md#restore), then download a run that has a
-`COMPLETE` file. The unpacked snapshot is not encrypted, so delete it afterwards.
+`COMPLETE` file. The download is not encrypted, so delete `./restore` afterwards.
 
 ```bash
 rclone lsf -R --include COMPLETE dumps:etcd
