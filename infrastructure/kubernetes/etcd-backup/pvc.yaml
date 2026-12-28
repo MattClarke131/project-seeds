@@ -9,7 +9,9 @@ metadata:
 spec:
   accessModes:
     - ReadWriteOnce
-  storageClassName: nfs-provisioner
+  # Empty class and a fixed volume, so a recreated claim rebinds to the existing snapshots.
+  storageClassName: ""
+  volumeName: etcd-snapshots
   resources:
     requests:
       storage: 20Gi
