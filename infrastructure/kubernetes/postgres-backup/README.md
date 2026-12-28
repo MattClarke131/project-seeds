@@ -1,6 +1,6 @@
 # Postgres backups
 
-Nightly `pg_dump` of both Postgres clusters to the R2 bucket `labmatt-cluster-backups`.
+Nightly `pg_dump` of both Postgres clusters to the R2 bucket `labmatt-cluster-backup`.
 
 | Job | Cluster | Time (UTC) |
 |---|---|---|
@@ -29,7 +29,7 @@ Never add a lifecycle rule that deletes objects: it would keep deleting while ba
 
 Do this before Flux first applies this folder.
 
-1. Create a private R2 bucket named `labmatt-cluster-backups`.
+1. Create a private R2 bucket named `labmatt-cluster-backup`.
 2. In the bucket's Settings → Bucket lock rules, add a rule with an empty prefix and a
    retention of 6 days.
 3. Under R2 → Manage API Tokens, create a token named `cluster-backups`:
@@ -52,7 +52,7 @@ kubectl create job -n postgres-backup --from=cronjob/immich-db-dump "immich-db-d
 
    ```bash
    export RCLONE_CONFIG_R2_TYPE=s3 RCLONE_CONFIG_R2_PROVIDER=Cloudflare
-   export RCLONE_CONFIG_DUMPS_TYPE=crypt RCLONE_CONFIG_DUMPS_REMOTE=r2:labmatt-cluster-backups
+   export RCLONE_CONFIG_DUMPS_TYPE=crypt RCLONE_CONFIG_DUMPS_REMOTE=r2:labmatt-cluster-backup
    export RCLONE_CONFIG_DUMPS_FILENAME_ENCRYPTION=off RCLONE_CONFIG_DUMPS_DIRECTORY_NAME_ENCRYPTION=false
    read -rs RCLONE_CONFIG_R2_ENDPOINT && export RCLONE_CONFIG_R2_ENDPOINT
    read -rs RCLONE_CONFIG_R2_ACCESS_KEY_ID && export RCLONE_CONFIG_R2_ACCESS_KEY_ID

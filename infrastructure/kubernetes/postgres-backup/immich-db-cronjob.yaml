@@ -101,7 +101,7 @@ spec:
                 - name: RCLONE_CONFIG_DUMPS_TYPE
                   value: crypt
                 - name: RCLONE_CONFIG_DUMPS_REMOTE
-                  value: r2:labmatt-cluster-backups
+                  value: r2:labmatt-cluster-backup
                 # Encrypt contents only, so runs stay readable in the dashboard.
                 - name: RCLONE_CONFIG_DUMPS_FILENAME_ENCRYPTION
                   value: "off"
