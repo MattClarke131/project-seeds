@@ -77,6 +77,28 @@ spec:
               Jellyfin is throwing exceptions at {{ printf "%.2f" $value }}/s,
               more than 3x its trailing 1-hour average, for 5 minutes.
 
+    - name: custom-jellyfin-gpu
+      rules:
+        # Jellyfin and intel-gpu-plugin are both pinned to k8s-livio-w1, the only
+        # node with the iGPU. Jellyfin requests the GPU, so it can't start without it.
+        - alert: JellyfinGPUUnavailable
+          # `unless` catches both a zero count and a missing series, and stays
+          # quiet when kube-state-metrics itself is down.
+          expr: |
+            kube_node_info{node="k8s-livio-w1"}
+            unless on (node)
+            (kube_node_status_allocatable{resource="gpu_intel_com_i915"} >= 1)
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }} no longer offers the iGPU Jellyfin needs."
+            description: >-
+              {{ $labels.node }} has had no allocatable gpu.intel.com/i915 for
+              10 minutes. A running Jellyfin may look healthy, but its next
+              restart will stay Pending, with no fallback node. Check the
+              intel-gpu-plugin pod in kube-system and /dev/dri on the node.
+
     - name: custom-container-memory
       rules:
         # Cluster-wide OOM detection - default rules only catch this via
