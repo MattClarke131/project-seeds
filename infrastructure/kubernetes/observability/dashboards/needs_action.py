@@ -407,7 +407,7 @@ def graphics_chip(limit):
     chips = 'kube_node_status_allocatable{resource="gpu_intel_com_i915"}'
     return Panel(
         "gpu", "Jellyfin lost its graphics chip",
-        "Video conversion may fall back to the CPU. Check the intel-gpu-plugin pods and livio-w1.",
+        "Jellyfin may look fine, but its next restart will get stuck. Check the intel-gpu-plugin pods and livio-w1.",
         "**Jellyfin graphics chip:** not offered by any node for 10 minutes",
         tag(f"(max(max_over_time({chips}[10m])) or vector(0)) < {limit(1, 100)}",
             "issue", "No node offers the Intel graphics chip"),

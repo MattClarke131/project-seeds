@@ -2208,7 +2208,7 @@ data:
             "spec": {
               "id": 22,
               "title": "Jellyfin lost its graphics chip",
-              "description": "Video conversion may fall back to the CPU. Check the intel-gpu-plugin pods and livio-w1.",
+              "description": "Jellyfin may look fine, but its next restart will get stuck. Check the intel-gpu-plugin pods and livio-w1.",
               "links": [],
               "data": {
                 "kind": "QueryGroup",
