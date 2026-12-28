@@ -32,7 +32,7 @@ Do this before Flux first applies this folder.
 1. Create a private R2 bucket named `labmatt-cluster-backup`.
 2. In the bucket's Settings → Bucket lock rules, add a rule with an empty prefix and a
    retention of 6 days.
-3. Under R2 → Manage API Tokens, create a token named `cluster-backups`:
+3. Under R2 → Manage API Tokens, create a token named `cluster-backup`:
    - Permission: **Object Read & Write**
    - Scope: **Apply to specific buckets only** → that bucket
 4. Generate a long passphrase in Bitwarden. Save the R2 keys and endpoint there too.
