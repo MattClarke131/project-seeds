@@ -23,7 +23,7 @@ terraform {
 provider "proxmox" {
   endpoint  = var.proxmox_host
   api_token = "${var.proxmox_token_id}=${var.proxmox_token_secret}"
-  insecure  = true
+  insecure  = false
 
   ssh {
     agent = true

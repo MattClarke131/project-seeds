@@ -74,14 +74,14 @@ The current token is `tofu-2026-12`. Name a replacement after the month you crea
 6. Verify API access
 ```bash
 # Replace xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx with your actual token secret
-# Replace <ip> with your Proxmox node IP
-curl -k -H "Authorization: PVEAPIToken=terraform@pve!<token-name>=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" https://<ip>:8006/api2/json/cluster/resources
+# Replace <node> with a Proxmox node name. The certificate covers the full name only
+curl -H "Authorization: PVEAPIToken=terraform@pve!<token-name>=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" https://<node>.labmatt.com:8006/api2/json/cluster/resources
 ```
 
 ### Step 2:  Initialize Terraform
 1. Create `infrastructure/proxmox/opentofu/terraform.tfvars` (mode 600) with your Proxmox connection details:
 ```hcl
-proxmox_host         = "https://<node>:8006/"
+proxmox_host         = "https://<node>.labmatt.com:8006/"
 proxmox_token_id     = "terraform@pve!<token-name>"
 proxmox_token_secret = "<token secret>"
 bootstrap_node_name  = "nicholas"
