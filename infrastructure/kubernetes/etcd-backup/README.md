@@ -31,6 +31,31 @@ TrueNAS folder. It needs no provisioner, and a recreated PVC rebinds to the
 same snapshots. If the PVC is deleted, the PV stays `Released` and must be
 deleted too, so that Flux can recreate both. `Retain` keeps the files.
 
+## Off-site copy
+
+The `etcd-offsite` job runs at 03:30 UTC. It checks that day's snapshot against its built-in
+checksum, compresses and encrypts it, and uploads it to `etcd/` in the R2 bucket
+`labmatt-cluster-backup`. Encryption matters because only Secrets are encrypted inside a snapshot.
+
+It shares its bucket, passphrase, upload script and retention (7 daily, 4 weekly) with the
+[Postgres backups](../postgres-backup/README.md). Copy their credentials once, before Flux
+first applies the job. This prints no values:
+
+```bash
+kubectl get secret -n postgres-backup r2-credentials -o json |
+  jq '{apiVersion, kind, type, data, metadata: {name: .metadata.name, namespace: "etcd-backup"}}' |
+  kubectl apply -f -
+```
+
+Repeat it after changing the R2 key or passphrase.
+
+To upload now, run the command below. It uploads today's (UTC) snapshot, so before 03:00 UTC,
+or for a fresh copy, run [`snapshot-now.sh`](snapshot-now.sh) first.
+
+```bash
+kubectl create job -n etcd-backup --from=cronjob/etcd-offsite "etcd-offsite-$(date +%s)"
+```
+
 ## On-demand snapshot
 
 Run [`snapshot-now.sh`](snapshot-now.sh) before a risky change. It runs the
@@ -38,6 +63,19 @@ CronJob as a one-off Job, prints its logs, and exits non-zero on failure. The
 snapshot file is named by date, so it replaces that day's 03:00 snapshot.
 
 ## Restore
+
+If TrueNAS is gone, set up rclone as in the
+[Postgres restore steps](../postgres-backup/README.md#restore), then download a run that has a
+`COMPLETE` file. The download is not encrypted, so delete `./restore` afterwards.
+
+```bash
+rclone lsf -R --include COMPLETE dumps:etcd
+rclone copy dumps:etcd/daily/<time> ./restore
+gunzip ./restore/etcd.db.gz
+```
+
+Recovery also needs the original Talos machine secrets, which hold the key for the Secrets
+in the snapshot. They are in the `infrastructure/proxmox/opentofu` state.
 
 ```bash
 talosctl bootstrap --recover-from=<snapshot>

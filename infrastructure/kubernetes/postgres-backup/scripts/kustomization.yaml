@@ -1,0 +1,7 @@
+# Shares upload.sh with other backup jobs, since kustomize can't load files from a sibling folder.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: r2-upload-script
+    files:
+      - upload.sh
