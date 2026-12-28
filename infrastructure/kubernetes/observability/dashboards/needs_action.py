@@ -89,16 +89,19 @@ def backups(limit):
     no_edge_job = 'absent(kube_cronjob_status_last_successful_time{cronjob="edge-backup"})'
     return Panel(
         "backups", "Backups missing or old", "Without these there is nothing to restore from.",
-        "**Backups:** Postgres, etcd or edge server backup missing, or over 2 days old",
+        "**Backups:** Postgres, etcd, sleipnir config or edge server backup missing, or over 2 days old",
         any_of(
             row(f"{postgres_time} == 0", "cnpg_cluster", "Postgres never backed up"),
             row(f"(time() - {postgres_time} > {max_age}) and {postgres_time} > 0",
                 "cnpg_cluster", "Postgres backup over 2 days old"),
             row(job_age("etcd-snapshot"), "cronjob", "etcd snapshot over 2 days old"),
+            nas_row(f"time() - max(scale_truenas_config_backup_last_success) > {max_age}",
+                    "TrueNAS config backup missing or over 2 days old"),
             tag(tag(no_edge_job, "name", "edge server"), "issue", "No scheduled backup (#516)"),
             row(job_age("edge-backup"), "cronjob", "Edge backup over 2 days old")),
         needs=["cnpg_collector_last_available_backup_timestamp",
-               'kube_cronjob_status_last_successful_time{cronjob="etcd-snapshot"}'],
+               'kube_cronjob_status_last_successful_time{cronjob="etcd-snapshot"}',
+               "scale_truenas_config_backup_last_success"],
         hide=["Value", "cnpg_cluster", "cronjob"])
 
 
