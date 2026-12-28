@@ -464,12 +464,14 @@ def r2_storage(limit):
 def anki(limit):
     failure = "max(anki_mcp_last_sync_failure_timestamp_seconds)"
     success = "max(anki_mcp_last_sync_success_timestamp_seconds)"
+    # The loosened query shows a fixed minute, because a failure time of 0 would read as 57 years ago.
+    failed_ago = limit(f"time() - ({failure} > {success})", f"60 + 0 * {failure}")
     return Panel(
         "anki", "Anki MCP can't sync",
         "The latest sync failed, so AI assistants can't read or change cards. It syncs only when a tool runs, so"
-        " a row stays until the next successful call. Run `kubectl logs -n anki deploy/anki-mcp`.",
+        " a row stays until the next successful call or a restart. Run `kubectl logs -n anki deploy/anki-mcp`.",
         "**Anki MCP:** the latest sync with the sync server failed",
-        tag(f"time() - ({failure} {limit('>', '>= bool')} {success})", "issue", "Latest sync failed"),
+        tag(failed_ago, "issue", "Latest sync failed"),
         needs=["anki_mcp_last_sync_failure_timestamp_seconds", "anki_mcp_last_sync_success_timestamp_seconds"],
         rename={"Value": "failed (ago)"}, formats={"failed (ago)": {"unit": "s", "decimals": 1}})
 

@@ -118,6 +118,19 @@ def test_tool_calls_are_counted_by_result(metrics, make_store):
     assert calls(metrics, "search_notes", "error") == 1
 
 
+def test_tool_calls_over_http_are_counted(metrics, make_store):
+    """An SDK update could stop routing requests through call_tool, which the metrics rely on."""
+    headers = {
+        "Authorization": f"Bearer {TOKEN}",
+        "Accept": "application/json, text/event-stream",
+        "MCP-Protocol-Version": "2025-11-25",
+    }
+    request = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_decks", "arguments": {}}}
+    with TestClient(build_app(make_store(), TOKEN, metrics)) as client:
+        assert client.post("/mcp", json=request, headers=headers).status_code == 200
+    assert calls(metrics, "list_decks", "ok") == 1
+
+
 def test_an_unknown_tool_name_is_not_a_label(metrics, make_store):
     with pytest.raises(ToolError):
         asyncio.run(build_server(make_store(), metrics).call_tool("made_up", {}))
