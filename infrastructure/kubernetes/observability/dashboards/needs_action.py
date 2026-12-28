@@ -95,6 +95,7 @@ def backups(limit):
             row(f"(time() - {postgres_time} > {max_age}) and {postgres_time} > 0",
                 "cnpg_cluster", "Postgres backup over 2 days old"),
             row(job_age("etcd-snapshot"), "cronjob", "etcd snapshot over 2 days old"),
+            row(job_age("etcd-offsite"), "cronjob", "etcd copy in R2 over 2 days old"),
             tag(tag(no_edge_job, "name", "edge server"), "issue", "No scheduled backup (#516)"),
             row(job_age("edge-backup"), "cronjob", "Edge backup over 2 days old")),
         needs=["cnpg_collector_last_available_backup_timestamp",
