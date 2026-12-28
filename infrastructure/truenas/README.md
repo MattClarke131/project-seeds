@@ -111,7 +111,7 @@ and pool key in it, and the SSH keys of the admin users.
 5. Copy `backup_config.sh`, `send_zpool_metrics.sh` and `config-backup.pub.asc` to
    `/mnt/sleipnir/scripts/`, owned by root.
 6. Run `sudo /mnt/sleipnir/scripts/backup_config.sh` once and check that it succeeds.
-7. Add a cron job for the same command, daily at 06:00, as root.
+7. Add a cron job for `/mnt/sleipnir/scripts/backup_config.sh`, daily at 06:00, as root.
 
 ### Restore
 

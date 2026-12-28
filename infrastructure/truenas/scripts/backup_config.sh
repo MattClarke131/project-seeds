@@ -33,7 +33,8 @@ export RCLONE_CONFIG_R2_NO_CHECK_BUCKET=true RCLONE_CONFIG=/dev/null
 
 # File names must match what TrueNAS writes, so its own restore screen accepts the archive.
 mkdir "$WORK/config" "$WORK/gnupg"
-sqlite3 /data/freenas-v1.db ".backup '$WORK/config/freenas-v1.db'"
+# TrueNAS may be writing to the database, so wait for its lock.
+sqlite3 -cmd '.timeout 30000' /data/freenas-v1.db ".backup '$WORK/config/freenas-v1.db'"
 [ "$(sqlite3 "$WORK/config/freenas-v1.db" 'PRAGMA integrity_check')" = ok ]
 cp /data/pwenc_secret "$WORK/config/pwenc_secret"
 [ -s "$WORK/config/pwenc_secret" ]
