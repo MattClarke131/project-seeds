@@ -7,6 +7,17 @@ spec:
   instances: 2
   imageName: ghcr.io/tensorchord/cloudnative-vectorchord:15-1.1.1
 
+  managed:
+    roles:
+      # Read-only, for the nightly dumps in infrastructure/kubernetes/postgres-backup.
+      - name: backup
+        ensure: present
+        login: true
+        inRoles:
+          - pg_read_all_data
+        passwordSecret:
+          name: immich-db-backup-role
+
   postgresql:
     shared_preload_libraries:
       - "vchord.so"

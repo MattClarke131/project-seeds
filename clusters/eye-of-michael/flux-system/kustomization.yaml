@@ -21,4 +21,5 @@ resources:
   - 13ft.yaml
   - vikunja.yaml
   - etcd-backup.yaml
+  - postgres-backup.yaml
   - anki.yaml

@@ -1,0 +1,14 @@
+# Flux-managed. See clusters/eye-of-michael/flux-system/postgres-backup.yaml.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: postgres-backup
+resources:
+  - namespace.yaml
+  - ciliumnetworkpolicy.yaml
+  - postgres-cronjob.yaml
+  - immich-db-cronjob.yaml
+configMapGenerator:
+  - name: postgres-backup-scripts
+    files:
+      - scripts/dump.sh
+      - scripts/upload.sh
