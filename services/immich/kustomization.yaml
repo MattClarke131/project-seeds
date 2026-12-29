@@ -7,6 +7,7 @@ kind: Kustomization
 resources:
   - namespace.yaml
   - cnpg-cluster.yaml
+  - cnpg-metrics.yaml
   - library-pvc.yaml
   - helmrepository.yaml
   - helmrelease.yaml
