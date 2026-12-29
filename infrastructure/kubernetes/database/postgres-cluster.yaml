@@ -141,6 +141,13 @@ spec:
   affinity:
     podAntiAffinityType: required
     topologyKey: topology.eye-of-michael/physical-host
+  # Memory request covers peak use to avoid eviction; no CPU limit, to avoid throttling.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      memory: 1536Mi
   storage:
     size: 50Gi
     storageClass: nfs-provisioner
