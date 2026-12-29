@@ -3,6 +3,11 @@
 # Generate Talos cluster secrets (PKI materials)
 resource "talos_machine_secrets" "cluster" {
   talos_version = local.cluster_secrets_talos_version
+
+  # Replacing this regenerates every CA and token, so state would no longer match the running cluster.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Resolve each role's extension set into a Talos Image Factory schematic ID, fed into
