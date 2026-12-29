@@ -7,13 +7,13 @@ Talos is an immutable OS, meaning it is read-only and cannot be modified after d
 
 ### Who owns which extensions
 
-**The template must have every extension baked in at build time.** A `qm clone` copies the template's disk as-is. Talos only runs its install-to-disk step - the one that would apply `machine.install.image` below - if it doesn't yet consider the disk "installed". A cloned disk already qualifies as installed, so Talos skips that step and just boots whatever the template already had. This bit the real fleet once - see #16.
+**The template must have every extension baked in at build time.** A `qm clone` copies the template's disk as-is. Talos only runs its install-to-disk step - the one that would apply the installer image below - if it doesn't yet consider the disk "installed". A cloned disk already qualifies as installed, so Talos skips that step and just boots whatever the template already had. This bit the real fleet once - see #16.
 
-`infrastructure/proxmox/opentofu/cluster.tf` still resolves each role's extension set into a schematic and feeds it into `machine.install.image`:
+`infrastructure/proxmox/opentofu/cluster.tf` still resolves each role's extension set into a schematic and feeds it into the `UnattendedInstallConfig` installer image:
 - Control planes: `qemu-guest-agent`, `iscsi-tools`
 - Workers: `qemu-guest-agent`, `iscsi-tools`, `i915` (see `locals.tf`)
 
-Treat that as documentation of intent, not as something that takes effect on its own. It only matters for a genuinely fresh (non-cloned) install, or if a node is manually re-upgraded via `talosctl upgrade --image=<install.image>` later. Plain clones - which is every real fleet node - never pick it up.
+Treat that as documentation of intent, not as something that takes effect on its own. It only matters for a genuinely fresh (non-cloned) install, or if a node is manually re-upgraded via `talosctl upgrade --image=<installer image>` later. Plain clones - which is every real fleet node - never pick it up.
 
 Every host has one template, shared by its control plane and all its workers (see `template_vm_id` in `terraform.tfvars`). So the template must be built with the **union** of every role's extensions: `qemu-guest-agent`, `iscsi-tools`, `i915`. `i915` ends up on every node this way, including control planes - that's fine, it's just an unused driver on any node without the GPU passed through (see the GPU passthrough section below).
 
