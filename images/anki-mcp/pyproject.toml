@@ -6,7 +6,7 @@ requires-python = ">=3.15,<3.16"
 # anki tracks the sync server's ANKI_VERSION in images/anki-sync-server/Dockerfile.
 dependencies = [
     "anki==26.11",
-    "mcp==2.3.0",
+    "mcp==2.4.1",
     "pydantic==2.14.4",
     "uvicorn==0.58.0",
 ]
