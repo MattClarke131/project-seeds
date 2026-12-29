@@ -17,8 +17,6 @@ resources:
   - downloads-standard.yaml
   - immich.yaml
   - jellyfin.yaml
-  - ladder.yaml
-  - 13ft.yaml
   - vikunja.yaml
   - etcd-backup.yaml
   - postgres-backup.yaml

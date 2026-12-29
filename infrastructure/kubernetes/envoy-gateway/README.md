@@ -30,7 +30,7 @@ The network policies enforce the same split:
 2. Add an HTTPRoute with `parentRefs: [{name: public, namespace: envoy-gateway-system}]` and the public hostname.
 3. Point the app's Pangolin blueprint at `envoy-public.envoy-gateway-system.svc.cluster.local`, port 80.
 
-`services/ladder/` is the reference example for a LAN app.
+`services/jellystat/` is the reference example for a LAN app.
 
 ## Moving a LAN app off ingress-nginx
 LAN DNS is a wildcard `*.labmatt.com` record pointing at the control-plane VIP `10.0.10.2`, where ingress-nginx listens on host ports. A record for one hostname overrides the wildcard, so apps move one at a time. Each app takes two PRs:
