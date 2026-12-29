@@ -22,9 +22,8 @@
   - Configure Terraform variables
   - Deploy Kubernetes cluster VMs
 
-6. **[Cilium CNI](./cilium.md)**
-  - Install Cilium after the Talos nodes bootstrap
-  - Apply the LoadBalancer IP pool and L2 announcement policy
+6. **[Cluster bootstrap](./cilium.md)**
+  - Bootstrap Talos, then install Cilium and Flux with one script
 
 7. **[Storage Setup](./kubernetes-storage.md)**
   - Configure TrueNAS NFS storage for Kubernetes

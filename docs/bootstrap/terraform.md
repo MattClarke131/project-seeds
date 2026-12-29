@@ -128,18 +128,4 @@ missing — pull a fresh one straight from OpenTofu state:
 ./tofu.sh output -raw talosconfig > ~/.talos/config
 ```
 
-2. Bootstrap Kubernetes cluster using Talosctl
-```bash
-talosctl bootstrap --nodes 10.0.10.10
-```
-
-3. Wait 1-2 minutes, then verify cluster health
-```bash
-talosctl --nodes 10.0.10.10 health
-talosctl --nodes 10.0.10.10 etcd members
-```
-
-4. Generate kubeconfig for kubectl access
-```bash
-talosctl kubeconfig --nodes 10.0.10.10
-```
+2. Bootstrap the cluster. See [Cluster bootstrap](./cilium.md).
