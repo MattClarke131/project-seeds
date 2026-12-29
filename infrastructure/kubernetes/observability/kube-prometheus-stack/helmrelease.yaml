@@ -207,8 +207,20 @@ spec:
             - matchers: [alertname = "Watchdog"]
               receiver: ntfy-bridge
               repeat_interval: 1h
+            # Overheating can damage a drive, so it may notify at any hour.
+            - matchers: [alertname = "DriveTemperatureHigh"]
+              receiver: ntfy-bridge
             - matchers: [severity =~ "critical|warning"]
               receiver: ntfy-bridge
+              mute_time_intervals: [overnight]
+        # Alerts still firing at 9:00 are sent then.
+        time_intervals:
+          - name: overnight
+            time_intervals:
+              - times:
+                  - start_time: "00:00"
+                    end_time: "09:00"
+                location: America/New_York
         templates:
           - /etc/alertmanager/config/*.tmpl
 
