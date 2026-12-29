@@ -13,14 +13,15 @@ A Talos inline manifest will replace this manual step. See [#318](https://github
    talosctl bootstrap -n 10.0.10.30   # skip if already bootstrapped
    kubectl get nodes                  # nodes show NotReady until Cilium is up
    ```
-2. Install Cilium from the same values Flux uses, so Flux adopts the release without drift:
+2. Install Cilium from the values Flux uses. Turn off the Hubble ServiceMonitor, because its CRD does not exist until Flux installs `kube-prometheus-stack`:
    ```bash
    helm repo add cilium https://helm.cilium.io/
    helm repo update
    helm install cilium cilium/cilium \
      --version "$(yq '.spec.chart.spec.version' infrastructure/kubernetes/cilium/helmrelease.yaml)" \
      --namespace kube-system \
-     -f <(yq '.spec.values' infrastructure/kubernetes/cilium/helmrelease.yaml)
+     -f <(yq '.spec.values' infrastructure/kubernetes/cilium/helmrelease.yaml) \
+     --set hubble.metrics.serviceMonitor.enabled=false
    ```
 3. Apply the LB pool and L2 policy (Flux applies them later, but ingress needs them now):
    ```bash
@@ -40,4 +41,8 @@ kubectl get svc -n ingress-nginx ingress-nginx-controller   # EXTERNAL-IP in 10.
 
 - Talos rejects the `SYS_MODULE` capability. The HelmRelease sets explicit capability lists, so do not install with chart defaults.
 - Pods created before Cilium (for example from an earlier CNI) keep stale networking. Delete them so they are recreated.
-- Flux adopts the release once it reconciles `infrastructure/kubernetes/cilium/`.
+- Flux adopts the release once it reconciles `infrastructure/kubernetes/cilium/`. This also creates the Hubble ServiceMonitor.
+- If Flux reconciles Cilium before the ServiceMonitor CRD exists, the upgrade fails. Once `kube-prometheus-stack` is Ready, retry it:
+  ```bash
+  flux reconcile helmrelease cilium -n kube-system --reset
+  ```
