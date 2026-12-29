@@ -78,11 +78,9 @@ spec:
           - flow
           - icmp
           - http
-      prometheus:
-        enabled: true
         serviceMonitor:
           enabled: true
           # Prometheus's serviceMonitorSelector (kube-prometheus-stack/helmrelease.yaml)
           # requires this label, or it won't scrape the ServiceMonitor.
-          additionalLabels:
+          labels:
             release: kube-prometheus-stack
