@@ -10,7 +10,7 @@ spec:
       kind: Gateway
       name: internal
   path:
-    # ladder takes the target URL in the path (/https://...), which merging would break.
+    # Merging would break apps that take a full URL in the path (/https://...).
     disableMergeSlashes: true
     escapedSlashesAction: KeepUnchanged
 ---
