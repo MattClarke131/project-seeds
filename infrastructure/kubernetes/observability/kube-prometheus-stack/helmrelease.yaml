@@ -79,7 +79,9 @@ spec:
                 requests:
                   storage: 50Gi
 
-        retention: 30d
+        # 90 days needs about 88 GiB. The size cap stops growth from filling the pool.
+        retention: 90d
+        retentionSize: 110GB
 
         resources:
           requests:
