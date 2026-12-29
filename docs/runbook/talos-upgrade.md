@@ -152,7 +152,7 @@ Expected: every node `Ready` on the new version, three etcd members in step, not
 
 ## Step 8: rebuild the VM templates
 
-Rebuild the template on each Proxmox host with the new version, as described in [Talos setup](../bootstrap/talos.md). New nodes boot from the template, and an older Talos version can reject the config that OpenTofu generates for the new one.
+Rebuild the template on each Proxmox host by following [Talos setup](../bootstrap/talos.md). New nodes boot from it, so its Talos version must match `talos_version` in `locals.tf`.
 
 ## If a node fails
 
