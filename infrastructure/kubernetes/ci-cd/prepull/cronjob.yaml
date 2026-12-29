@@ -14,6 +14,7 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
+      ttlSecondsAfterFinished: 604800  # 7 days: a leftover failed Job keeps KubeJobFailed firing
       activeDeadlineSeconds: 12600  # 3.5 h: kills a hung run so Forbid doesn't skip every later run
       backoffLimit: 0  # the next tick retries
       template:

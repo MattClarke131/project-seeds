@@ -13,6 +13,7 @@ spec:
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
+      ttlSecondsAfterFinished: 604800  # 7 days: a leftover failed Job keeps KubeJobFailed firing
       activeDeadlineSeconds: 1800  # kill a hung run so Forbid doesn't skip every later run
       backoffLimit: 3  # retries for passing GitHub or registry errors, such as lscr.io 429s
       template:
