@@ -156,6 +156,9 @@ spec:
         # custom-alerts.yaml using the same "workload RAM %" formula the
         # proxmox-overview dashboard uses.
         NodeMemoryHighUtilization: true
+        # Fires for as long as a failed Job exists, even after the CronJob recovers.
+        # Replaced by CronJobFailing and StandaloneJobFailed in custom-alerts.yaml.
+        KubeJobFailed: true
 
     alertmanager:
       alertmanagerSpec:
