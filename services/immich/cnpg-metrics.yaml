@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: immich-db-metrics
+  namespace: immich
+  labels:
+    cnpg.io/reload: ""
+data:
+  # Needs a column grant, see README.md.
+  queries: |
+    immich_uploads:
+      query: SELECT extract(epoch FROM max("createdAt")) AS newest_timestamp_seconds FROM public.asset
+      target_databases: ["immich"]
+      primary: true
+      metrics:
+        - newest_timestamp_seconds:
+            usage: GAUGE
+            description: When Immich received its newest asset

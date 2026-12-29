@@ -61,8 +61,8 @@ def build_panels(red):
         return loosened if red else real
 
     return [
-        alerts(limit), backups(limit), drives(limit), host_disks(limit), nodes(limit), etcd(limit), cpu_steal(limit),
-        postgres(limit), tunnel(limit), sites(limit), vpn(limit), site_errors(limit), workloads(limit),
+        alerts(limit), backups(limit), photo_uploads(limit), drives(limit), host_disks(limit), nodes(limit),
+        etcd(limit), cpu_steal(limit), postgres(limit), tunnel(limit), sites(limit), vpn(limit), site_errors(limit), workloads(limit),
         memory(limit), restarts(limit), flux(limit), cronjobs(limit), volumes(limit), certificates(limit),
         graphics_chip(limit), arr_apps(limit), scrape_targets(limit), versions(limit), unused_storage(limit),
         r2_storage(limit),
@@ -107,6 +107,18 @@ def backups(limit):
                'kube_cronjob_created{cronjob="etcd-offsite"}',
                "scale_truenas_config_backup_last_success"],
         hide=["Value", "cnpg_cluster", "cronjob"])
+
+
+def photo_uploads(limit):
+    newest = "cnpg_immich_uploads_newest_timestamp_seconds"
+    return Panel(
+        "photos", "No new photos in Immich",
+        "Nothing uploaded for 14 days. Open the Immich app on the phone and check that it is logged in and"
+        " backing up. This also shows if no photos were taken.",
+        "**Immich uploads:** no new photo for 14 days",
+        f"time() - max({newest}) > {limit(14, 0)} * {DAY}",
+        needs=[newest], rename={"Value": "since last upload"},
+        formats={"since last upload": {"unit": "s", "custom.align": "left"}})
 
 
 def drives(limit):

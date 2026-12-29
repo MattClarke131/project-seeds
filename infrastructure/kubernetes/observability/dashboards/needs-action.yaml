@@ -46,7 +46,7 @@ data:
             "spec": {
               "id": 1,
               "title": "Monitoring canary",
-              "description": "If this tile is red or missing, do not trust an empty board.\n\n**Checks on this board:**\n- **Monitoring:** a metric the board needs is missing or stale\n- **Critical alerts:** any without its own panel\n- **Backups:** Postgres, etcd, sleipnir config or edge server backup missing, or over 2 days old\n- **Drives:** SMART failure, new errors in 7 days, over 90% worn, a pool not healthy, errors in the NAS pool, the NAS pool over 80% full, overheating, or a dropped SATA connection\n- **Host disks:** under 20 GiB free on a Proxmox host\n- **Nodes:** not ready, or under pressure\n- **etcd:** disk slower than etcd's guidance at any point in 24 hours\n- **CPU steal:** in 24 hours, a control plane over 5% for 30 minutes, or a worker over 10% for an hour\n- **Postgres:** instance down, no replica, over 30s behind, or over 80% of connections used\n- **Edge tunnel:** disconnected for 5 minutes\n- **Sites not loading:** no successful load in 5 minutes\n- **Downloads VPN:** down for 5 minutes\n- **Site errors:** over 5% server errors in 30 minutes\n- **Workloads:** short of replicas or stuck for 15 minutes, or failing to start\n- **Memory:** a container killed for memory in 24 hours, or over 85% of its limit\n- **Restarts:** 3 or more per pod in 24 hours\n- **Flux:** not ready, or suspended\n- **CronJobs:** newest failure is later than the last success\n- **Volumes:** over 85% full, or full within 7 days\n- **Certificates:** under 21 days left\n- **Jellyfin graphics chip:** not offered by any node for 10 minutes\n- **Arr apps:** health check failing for an hour, or imports stuck for a day\n- **Scrape targets:** down for 10 minutes\n- **Versions:** nodes differ in Talos or Kubernetes version\n- **Storage:** PVs with no claim, PVCs not mounted for 2 days\n- **R2 storage:** over 8 GB of the 10 GB free tier\n",
+              "description": "If this tile is red or missing, do not trust an empty board.\n\n**Checks on this board:**\n- **Monitoring:** a metric the board needs is missing or stale\n- **Critical alerts:** any without its own panel\n- **Backups:** Postgres, etcd, sleipnir config or edge server backup missing, or over 2 days old\n- **Immich uploads:** no new photo for 14 days\n- **Drives:** SMART failure, new errors in 7 days, over 90% worn, a pool not healthy, errors in the NAS pool, the NAS pool over 80% full, overheating, or a dropped SATA connection\n- **Host disks:** under 20 GiB free on a Proxmox host\n- **Nodes:** not ready, or under pressure\n- **etcd:** disk slower than etcd's guidance at any point in 24 hours\n- **CPU steal:** in 24 hours, a control plane over 5% for 30 minutes, or a worker over 10% for an hour\n- **Postgres:** instance down, no replica, over 30s behind, or over 80% of connections used\n- **Edge tunnel:** disconnected for 5 minutes\n- **Sites not loading:** no successful load in 5 minutes\n- **Downloads VPN:** down for 5 minutes\n- **Site errors:** over 5% server errors in 30 minutes\n- **Workloads:** short of replicas or stuck for 15 minutes, or failing to start\n- **Memory:** a container killed for memory in 24 hours, or over 85% of its limit\n- **Restarts:** 3 or more per pod in 24 hours\n- **Flux:** not ready, or suspended\n- **CronJobs:** newest failure is later than the last success\n- **Volumes:** over 85% full, or full within 7 days\n- **Certificates:** under 21 days left\n- **Jellyfin graphics chip:** not offered by any node for 10 minutes\n- **Arr apps:** health check failing for an hour, or imports stuck for a day\n- **Scrape targets:** down for 10 minutes\n- **Versions:** nodes differ in Talos or Kubernetes version\n- **Storage:** PVs with no claim, PVCs not mounted for 2 days\n- **R2 storage:** over 8 GB of the 10 GB free tier\n",
               "links": [],
               "data": {
                 "kind": "QueryGroup",
@@ -155,7 +155,7 @@ data:
                             "name": "prometheus"
                           },
                           "spec": {
-                            "expr": "label_replace(absent(cnpg_collector_last_available_backup_timestamp), \"missing_metric\", \"cnpg_collector_last_available_backup_timestamp\", \"\", \"\") or label_replace(absent(cnpg_collector_up), \"missing_metric\", \"cnpg_collector_up\", \"\", \"\") or label_replace(absent(cnpg_pg_replication_streaming_replicas), \"missing_metric\", \"cnpg_pg_replication_streaming_replicas\", \"\", \"\") or label_replace(absent(container_memory_working_set_bytes), \"missing_metric\", \"container_memory_working_set_bytes\", \"\", \"\") or label_replace(absent(drive:smart_healthy), \"missing_metric\", \"drive:smart_healthy\", \"\", \"\") or label_replace(absent(drive:temperature_celsius), \"missing_metric\", \"drive:temperature_celsius\", \"\", \"\") or label_replace(absent(envoy_cluster_upstream_rq_xx), \"missing_metric\", \"envoy_cluster_upstream_rq_xx\", \"\", \"\") or label_replace(absent(envoy_listener_ssl_certificate_expiration_unix_time_seconds), \"missing_metric\", \"envoy_listener_ssl_certificate_expiration_unix_time_seconds\", \"\", \"\") or label_replace(absent(etcd_disk_backend_commit_duration_seconds_bucket), \"missing_metric\", \"etcd_disk_backend_commit_duration_seconds_bucket\", \"\", \"\") or label_replace(absent(etcd_disk_wal_fsync_duration_seconds_bucket), \"missing_metric\", \"etcd_disk_wal_fsync_duration_seconds_bucket\", \"\", \"\") or label_replace(absent(gluetun_vpn_info), \"missing_metric\", \"gluetun_vpn_info\", \"\", \"\") or label_replace(absent(gotk_resource_info), \"missing_metric\", \"gotk_resource_info\", \"\", \"\") or label_replace(absent(kube_cronjob_created{cronjob=\"etcd-offsite\"}), \"missing_metric\", \"kube_cronjob_created{cronjob='etcd-offsite'}\", \"\", \"\") or label_replace(absent(kube_cronjob_status_last_successful_time), \"missing_metric\", \"kube_cronjob_status_last_successful_time\", \"\", \"\") or label_replace(absent(kube_cronjob_status_last_successful_time{cronjob=\"etcd-snapshot\"}), \"missing_metric\", \"kube_cronjob_status_last_successful_time{cronjob='etcd-snapshot'}\", \"\", \"\") or label_replace(absent(kube_deployment_spec_replicas), \"missing_metric\", \"kube_deployment_spec_replicas\", \"\", \"\") or label_replace(absent(kube_job_owner), \"missing_metric\", \"kube_job_owner\", \"\", \"\") or label_replace(absent(kube_job_status_start_time), \"missing_metric\", \"kube_job_status_start_time\", \"\", \"\") or label_replace(absent(kube_node_info), \"missing_metric\", \"kube_node_info\", \"\", \"\") or label_replace(absent(kube_node_status_condition), \"missing_metric\", \"kube_node_status_condition\", \"\", \"\") or label_replace(absent(kube_persistentvolume_status_phase), \"missing_metric\", \"kube_persistentvolume_status_phase\", \"\", \"\") or label_replace(absent(kube_persistentvolumeclaim_info), \"missing_metric\", \"kube_persistentvolumeclaim_info\", \"\", \"\") or label_replace(absent(kube_pod_container_status_restarts_total), \"missing_metric\", \"kube_pod_container_status_restarts_total\", \"\", \"\") or label_replace(absent(kube_pod_spec_volumes_persistentvolumeclaims_info), \"missing_metric\", \"kube_pod_spec_volumes_persistentvolumeclaims_info\", \"\", \"\") or label_replace(absent(kubelet_volume_stats_available_bytes), \"missing_metric\", \"kubelet_volume_stats_available_bytes\", \"\", \"\") or label_replace(absent(kubelet_volume_stats_capacity_bytes), \"missing_metric\", \"kubelet_volume_stats_capacity_bytes\", \"\", \"\") or label_replace(absent(last_over_time(cloudflare_r2_payload_bytes[3h])), \"missing_metric\", \"last_over_time(cloudflare_r2_payload_bytes[3h])\", \"\", \"\") or label_replace(absent(newt_websocket_connected), \"missing_metric\", \"newt_websocket_connected\", \"\", \"\") or label_replace(absent(node_cpu_seconds_total{mode=\"steal\", role=\"control_plane\"}), \"missing_metric\", \"node_cpu_seconds_total{mode='steal', role='control_plane'}\", \"\", \"\") or label_replace(absent(node_cpu_seconds_total{mode=\"steal\", role=\"worker\"}), \"missing_metric\", \"node_cpu_seconds_total{mode='steal', role='worker'}\", \"\", \"\") or label_replace(absent(node_filesystem_avail_bytes), \"missing_metric\", \"node_filesystem_avail_bytes\", \"\", \"\") or label_replace(absent(probe_success), \"missing_metric\", \"probe_success\", \"\", \"\") or label_replace(absent(sata_link_resets_total), \"missing_metric\", \"sata_link_resets_total\", \"\", \"\") or label_replace(absent(scale_truenas_config_backup_last_success), \"missing_metric\", \"scale_truenas_config_backup_last_success\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_errors), \"missing_metric\", \"scale_truenas_zpool_errors\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_healthy), \"missing_metric\", \"scale_truenas_zpool_healthy\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_used), \"missing_metric\", \"scale_truenas_zpool_used\", \"\", \"\") or label_replace(absent(zpool_health_ok), \"missing_metric\", \"zpool_health_ok\", \"\", \"\") or label_replace(max by (alertname) (ALERTS{alertname=~\"TrueNASMetricsStale|DriveHealthMissing|DriveHealthTextfileStale|ZpoolHealthMetricsStale\", alertstate=\"firing\"}), \"missing_metric\", \"$1\", \"alertname\", \"(.*)\")",
+                            "expr": "label_replace(absent(cnpg_collector_last_available_backup_timestamp), \"missing_metric\", \"cnpg_collector_last_available_backup_timestamp\", \"\", \"\") or label_replace(absent(cnpg_collector_up), \"missing_metric\", \"cnpg_collector_up\", \"\", \"\") or label_replace(absent(cnpg_immich_uploads_newest_timestamp_seconds), \"missing_metric\", \"cnpg_immich_uploads_newest_timestamp_seconds\", \"\", \"\") or label_replace(absent(cnpg_pg_replication_streaming_replicas), \"missing_metric\", \"cnpg_pg_replication_streaming_replicas\", \"\", \"\") or label_replace(absent(container_memory_working_set_bytes), \"missing_metric\", \"container_memory_working_set_bytes\", \"\", \"\") or label_replace(absent(drive:smart_healthy), \"missing_metric\", \"drive:smart_healthy\", \"\", \"\") or label_replace(absent(drive:temperature_celsius), \"missing_metric\", \"drive:temperature_celsius\", \"\", \"\") or label_replace(absent(envoy_cluster_upstream_rq_xx), \"missing_metric\", \"envoy_cluster_upstream_rq_xx\", \"\", \"\") or label_replace(absent(envoy_listener_ssl_certificate_expiration_unix_time_seconds), \"missing_metric\", \"envoy_listener_ssl_certificate_expiration_unix_time_seconds\", \"\", \"\") or label_replace(absent(etcd_disk_backend_commit_duration_seconds_bucket), \"missing_metric\", \"etcd_disk_backend_commit_duration_seconds_bucket\", \"\", \"\") or label_replace(absent(etcd_disk_wal_fsync_duration_seconds_bucket), \"missing_metric\", \"etcd_disk_wal_fsync_duration_seconds_bucket\", \"\", \"\") or label_replace(absent(gluetun_vpn_info), \"missing_metric\", \"gluetun_vpn_info\", \"\", \"\") or label_replace(absent(gotk_resource_info), \"missing_metric\", \"gotk_resource_info\", \"\", \"\") or label_replace(absent(kube_cronjob_created{cronjob=\"etcd-offsite\"}), \"missing_metric\", \"kube_cronjob_created{cronjob='etcd-offsite'}\", \"\", \"\") or label_replace(absent(kube_cronjob_status_last_successful_time), \"missing_metric\", \"kube_cronjob_status_last_successful_time\", \"\", \"\") or label_replace(absent(kube_cronjob_status_last_successful_time{cronjob=\"etcd-snapshot\"}), \"missing_metric\", \"kube_cronjob_status_last_successful_time{cronjob='etcd-snapshot'}\", \"\", \"\") or label_replace(absent(kube_deployment_spec_replicas), \"missing_metric\", \"kube_deployment_spec_replicas\", \"\", \"\") or label_replace(absent(kube_job_owner), \"missing_metric\", \"kube_job_owner\", \"\", \"\") or label_replace(absent(kube_job_status_start_time), \"missing_metric\", \"kube_job_status_start_time\", \"\", \"\") or label_replace(absent(kube_node_info), \"missing_metric\", \"kube_node_info\", \"\", \"\") or label_replace(absent(kube_node_status_condition), \"missing_metric\", \"kube_node_status_condition\", \"\", \"\") or label_replace(absent(kube_persistentvolume_status_phase), \"missing_metric\", \"kube_persistentvolume_status_phase\", \"\", \"\") or label_replace(absent(kube_persistentvolumeclaim_info), \"missing_metric\", \"kube_persistentvolumeclaim_info\", \"\", \"\") or label_replace(absent(kube_pod_container_status_restarts_total), \"missing_metric\", \"kube_pod_container_status_restarts_total\", \"\", \"\") or label_replace(absent(kube_pod_spec_volumes_persistentvolumeclaims_info), \"missing_metric\", \"kube_pod_spec_volumes_persistentvolumeclaims_info\", \"\", \"\") or label_replace(absent(kubelet_volume_stats_available_bytes), \"missing_metric\", \"kubelet_volume_stats_available_bytes\", \"\", \"\") or label_replace(absent(kubelet_volume_stats_capacity_bytes), \"missing_metric\", \"kubelet_volume_stats_capacity_bytes\", \"\", \"\") or label_replace(absent(last_over_time(cloudflare_r2_payload_bytes[3h])), \"missing_metric\", \"last_over_time(cloudflare_r2_payload_bytes[3h])\", \"\", \"\") or label_replace(absent(newt_websocket_connected), \"missing_metric\", \"newt_websocket_connected\", \"\", \"\") or label_replace(absent(node_cpu_seconds_total{mode=\"steal\", role=\"control_plane\"}), \"missing_metric\", \"node_cpu_seconds_total{mode='steal', role='control_plane'}\", \"\", \"\") or label_replace(absent(node_cpu_seconds_total{mode=\"steal\", role=\"worker\"}), \"missing_metric\", \"node_cpu_seconds_total{mode='steal', role='worker'}\", \"\", \"\") or label_replace(absent(node_filesystem_avail_bytes), \"missing_metric\", \"node_filesystem_avail_bytes\", \"\", \"\") or label_replace(absent(probe_success), \"missing_metric\", \"probe_success\", \"\", \"\") or label_replace(absent(sata_link_resets_total), \"missing_metric\", \"sata_link_resets_total\", \"\", \"\") or label_replace(absent(scale_truenas_config_backup_last_success), \"missing_metric\", \"scale_truenas_config_backup_last_success\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_errors), \"missing_metric\", \"scale_truenas_zpool_errors\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_healthy), \"missing_metric\", \"scale_truenas_zpool_healthy\", \"\", \"\") or label_replace(absent(scale_truenas_zpool_used), \"missing_metric\", \"scale_truenas_zpool_used\", \"\", \"\") or label_replace(absent(zpool_health_ok), \"missing_metric\", \"zpool_health_ok\", \"\", \"\") or label_replace(max by (alertname) (ALERTS{alertname=~\"TrueNASMetricsStale|DriveHealthMissing|DriveHealthTextfileStale|ZpoolHealthMetricsStale\", alertstate=\"firing\"}), \"missing_metric\", \"$1\", \"alertname\", \"(.*)\")",
                             "instant": true,
                             "range": false,
                             "format": "table"
@@ -406,10 +406,118 @@ data:
               }
             }
           },
-          "drives": {
+          "photos": {
             "kind": "Panel",
             "spec": {
               "id": 5,
+              "title": "No new photos in Immich",
+              "description": "Nothing uploaded for 14 days. Open the Immich app on the phone and check that it is logged in and backing up. This also shows if no photos were taken.",
+              "links": [],
+              "data": {
+                "kind": "QueryGroup",
+                "spec": {
+                  "queries": [
+                    {
+                      "kind": "PanelQuery",
+                      "spec": {
+                        "refId": "A",
+                        "hidden": false,
+                        "query": {
+                          "kind": "DataQuery",
+                          "group": "prometheus",
+                          "version": "v0",
+                          "datasource": {
+                            "name": "prometheus"
+                          },
+                          "spec": {
+                            "expr": "time() - max(cnpg_immich_uploads_newest_timestamp_seconds) > 14 * 86400",
+                            "instant": true,
+                            "range": false,
+                            "format": "table"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "transformations": [
+                    {
+                      "kind": "Transformation",
+                      "group": "organize",
+                      "spec": {
+                        "options": {
+                          "excludeByName": {
+                            "Time": true
+                          },
+                          "renameByName": {
+                            "alertname": "alert",
+                            "cnpg_cluster": "cluster",
+                            "container": "app",
+                            "customresource_kind": "kind",
+                            "exported_namespace": "namespace",
+                            "hostname": "host",
+                            "kubelet_version": "kubernetes",
+                            "missing_metric": "missing",
+                            "mountpoint": "pool",
+                            "os_image": "os",
+                            "persistentvolumeclaim": "volume",
+                            "Value": "since last upload"
+                          }
+                        }
+                      }
+                    }
+                  ],
+                  "queryOptions": {}
+                }
+              },
+              "vizConfig": {
+                "kind": "VizConfig",
+                "group": "table",
+                "version": "",
+                "spec": {
+                  "options": {
+                    "showHeader": true
+                  },
+                  "fieldConfig": {
+                    "defaults": {
+                      "color": {
+                        "mode": "fixed",
+                        "fixedColor": "red"
+                      },
+                      "custom": {
+                        "cellOptions": {
+                          "type": "color-text",
+                          "wrapText": true
+                        },
+                        "wrapText": true
+                      }
+                    },
+                    "overrides": [
+                      {
+                        "matcher": {
+                          "id": "byName",
+                          "options": "since last upload"
+                        },
+                        "properties": [
+                          {
+                            "id": "unit",
+                            "value": "s"
+                          },
+                          {
+                            "id": "custom.align",
+                            "value": "left"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "drives": {
+            "kind": "Panel",
+            "spec": {
+              "id": 6,
               "title": "Failing drives and pools",
               "description": "SMART failures, errors that rose in 7 days, and ZFS pools not online. For sleipnir, run `zpool status sleipnir`.",
               "links": [],
@@ -503,7 +611,7 @@ data:
           "hostdisk": {
             "kind": "Panel",
             "spec": {
-              "id": 6,
+              "id": 7,
               "title": "Proxmox host disks filling up",
               "description": "Under 20 GiB free in the ZFS pool. A full pool can stop every VM on the host.",
               "links": [],
@@ -607,7 +715,7 @@ data:
           "nodes": {
             "kind": "Panel",
             "spec": {
-              "id": 7,
+              "id": 8,
               "title": "Nodes not ready or under pressure",
               "description": "Run `kubectl describe node`. For NotReady, check that the VM is running in Proxmox.",
               "links": [],
@@ -698,7 +806,7 @@ data:
           "etcd": {
             "kind": "Panel",
             "spec": {
-              "id": 8,
+              "id": 9,
               "title": "etcd disk too slow",
               "description": "A row stays for 24 hours after the last slow spell. Limits are etcd's own guidance: 10 ms fsync, 25 ms commit. All timings are for the slowest 1% of writes (p99). Leader changes include planned restarts.",
               "links": [],
@@ -879,7 +987,7 @@ data:
           "steal": {
             "kind": "Panel",
             "spec": {
-              "id": 9,
+              "id": 10,
               "title": "VMs waiting for CPU",
               "description": "CPU steal: the Proxmox host is too busy to run this VM. In 24 hours, a control plane spent 30 minutes over 5%, or a worker spent an hour over 10%. Look for the busiest VM on the same host.",
               "links": [],
@@ -1016,7 +1124,7 @@ data:
           "databases": {
             "kind": "Panel",
             "spec": {
-              "id": 10,
+              "id": 11,
               "title": "Postgres unhealthy",
               "description": "Check `kubectl get cluster -A`.",
               "links": [],
@@ -1107,7 +1215,7 @@ data:
           "tunnel": {
             "kind": "Panel",
             "spec": {
-              "id": 11,
+              "id": 12,
               "title": "Edge tunnel down",
               "description": "Public sites depend on this. Save `kubectl logs -n tunnel deploy/newt` before restarting it (#330).",
               "links": [],
@@ -1198,7 +1306,7 @@ data:
           "sites": {
             "kind": "Panel",
             "spec": {
-              "id": 12,
+              "id": 13,
               "title": "Sites not loading",
               "description": "No successful load in 5 minutes. Public only: check the tunnel or edge server. Both routes: check the app. All internal: check the gateway, DNS or certificates.",
               "links": [],
@@ -1290,7 +1398,7 @@ data:
           "vpn": {
             "kind": "Panel",
             "spec": {
-              "id": 13,
+              "id": 14,
               "title": "Downloads VPN down",
               "description": "Run `kubectl logs -n downloads-standard deploy/qbittorrent-vpn -c gluetun`.",
               "links": [],
@@ -1381,7 +1489,7 @@ data:
           "errors": {
             "kind": "Panel",
             "spec": {
-              "id": 14,
+              "id": 15,
               "title": "Sites returning errors",
               "description": "Over 5% server errors in 30 minutes, on more than 20 requests.",
               "links": [],
@@ -1491,7 +1599,7 @@ data:
           "workloads": {
             "kind": "Panel",
             "spec": {
-              "id": 15,
+              "id": 16,
               "title": "Workloads not running",
               "description": "Run `kubectl describe` on the named object.",
               "links": [],
@@ -1587,7 +1695,7 @@ data:
           "memory": {
             "kind": "Panel",
             "spec": {
-              "id": 16,
+              "id": 17,
               "title": "Containers out of memory",
               "description": "Killed for memory in 24 hours, or over 85% of the limit for 15 minutes. Raise the limit or find the leak.",
               "links": [],
@@ -1678,7 +1786,7 @@ data:
           "restarts": {
             "kind": "Panel",
             "spec": {
-              "id": 17,
+              "id": 18,
               "title": "Pods that keep restarting",
               "description": "At least 3 container restarts in 24 hours. Check `kubectl logs --previous`.",
               "links": [],
@@ -1769,7 +1877,7 @@ data:
           "flux": {
             "kind": "Panel",
             "spec": {
-              "id": 18,
+              "id": 19,
               "title": "Flux not ready or suspended",
               "description": "Run `flux get all -A --status-selector ready=false`, or `flux resume` if suspended.",
               "links": [],
@@ -1860,7 +1968,7 @@ data:
           "jobs": {
             "kind": "Panel",
             "spec": {
-              "id": 19,
+              "id": 20,
               "title": "Failing CronJobs",
               "description": "The newest failure is later than the last success. Run `kubectl logs -n NAMESPACE job/JOB`. A blank last success means it has never succeeded.",
               "links": [],
@@ -1998,7 +2106,7 @@ data:
           "volumes": {
             "kind": "Panel",
             "spec": {
-              "id": 20,
+              "id": 21,
               "title": "Volumes filling up",
               "description": "Over 85% full, or full within 7 days at the last 3 days' rate. NFS volumes report the whole share.",
               "links": [],
@@ -2102,7 +2210,7 @@ data:
           "certs": {
             "kind": "Panel",
             "spec": {
-              "id": 21,
+              "id": 22,
               "title": "Certificates expiring",
               "description": "Under 21 days left, so renewal has failed. Covers sites served by Envoy and ingress-nginx.",
               "links": [],
@@ -2206,7 +2314,7 @@ data:
           "gpu": {
             "kind": "Panel",
             "spec": {
-              "id": 22,
+              "id": 23,
               "title": "Jellyfin lost its graphics chip",
               "description": "Jellyfin may look fine, but its next restart will get stuck. Check the intel-gpu-plugin pods and livio-w1.",
               "links": [],
@@ -2297,7 +2405,7 @@ data:
           "arr": {
             "kind": "Panel",
             "spec": {
-              "id": 23,
+              "id": 24,
               "title": "*arr apps need attention",
               "description": "Health checks failing for an hour, or imports stuck for a day. Update notices are left out.",
               "links": [],
@@ -2403,7 +2511,7 @@ data:
           "targets": {
             "kind": "Panel",
             "spec": {
-              "id": 24,
+              "id": 25,
               "title": "Scrape targets down",
               "description": "Prometheus has not reached these for 10 minutes.",
               "links": [],
@@ -2494,7 +2602,7 @@ data:
           "versions": {
             "kind": "Panel",
             "spec": {
-              "id": 25,
+              "id": 26,
               "title": "Nodes on different versions",
               "description": "Talos or Kubernetes versions differ between nodes.",
               "links": [],
@@ -2585,7 +2693,7 @@ data:
           "storage": {
             "kind": "Panel",
             "spec": {
-              "id": 26,
+              "id": 27,
               "title": "Unused storage",
               "description": "Delete it, or mount it again. Check the contents first.",
               "links": [],
@@ -2678,7 +2786,7 @@ data:
           "r2": {
             "kind": "Panel",
             "spec": {
-              "id": 27,
+              "id": 28,
               "title": "R2 storage over 8 GB",
               "description": "The free tier covers 10 GB across all buckets. Sizes are each bucket's peak over 24 hours.",
               "links": [],
@@ -2854,6 +2962,30 @@ data:
                   "element": {
                     "kind": "ElementReference",
                     "name": "backups"
+                  },
+                  "conditionalRendering": {
+                    "kind": "ConditionalRenderingGroup",
+                    "spec": {
+                      "visibility": "show",
+                      "condition": "and",
+                      "items": [
+                        {
+                          "kind": "ConditionalRenderingData",
+                          "spec": {
+                            "value": true
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              },
+              {
+                "kind": "AutoGridLayoutItem",
+                "spec": {
+                  "element": {
+                    "kind": "ElementReference",
+                    "name": "photos"
                   },
                   "conditionalRendering": {
                     "kind": "ConditionalRenderingGroup",

@@ -22,6 +22,13 @@ spec:
     shared_preload_libraries:
       - "vchord.so"
 
+  monitoring:
+    customQueriesConfigMap:
+      - name: cnpg-default-monitoring
+        key: queries
+      - name: immich-db-metrics
+        key: queries
+
   # Memory request covers peak use to avoid eviction; no CPU limit, to avoid throttling.
   resources:
     requests:
