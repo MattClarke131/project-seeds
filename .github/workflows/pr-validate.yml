@@ -22,7 +22,7 @@ jobs:
           set -e
           # Deletions count: removing a .tf file can break a root. This workflow counts too,
           # so a change to the checks below is exercised by the PR that makes it.
-          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- '*.tf' '*.tfvars' '*.hcl' .github/workflows/pr-validate.yml)
+          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- '*.tf' '*.tfvars' '*.hcl' .opentofu-version .github/workflows/pr-validate.yml)
           if [ -z "$changed" ]; then
             echo "No OpenTofu files changed - skipping"
           fi
@@ -31,7 +31,7 @@ jobs:
       - if: steps.check.outputs.changed == 'true'
         uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
-          tofu_version: "v1.13.12"
+          tofu_version_file: .opentofu-version
 
       - name: tofu fmt -check (changed files only)
         if: steps.check.outputs.changed == 'true'
@@ -72,7 +72,7 @@ jobs:
         id: check
         run: |
           set -e
-          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- 'infrastructure/proxmox/opentofu/*.tf' infrastructure/proxmox/opentofu/.terraform.lock.hcl scripts/check-talos-config.sh .github/workflows/pr-validate.yml)
+          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- 'infrastructure/proxmox/opentofu/*.tf' infrastructure/proxmox/opentofu/.terraform.lock.hcl scripts/check-talos-config.sh .opentofu-version .github/workflows/pr-validate.yml)
           if [ -z "$changed" ]; then
             echo "No Talos config files changed - skipping"
           fi
@@ -81,7 +81,7 @@ jobs:
       - if: steps.check.outputs.changed == 'true'
         uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2
         with:
-          tofu_version: "v1.13.12"
+          tofu_version_file: .opentofu-version
           # The wrapper adds its own text to stdout, which breaks `tofu output -json`.
           tofu_wrapper: false
 

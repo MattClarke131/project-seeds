@@ -25,6 +25,19 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "Track the OpenTofu version that CI installs. Renovate has no built-in manager for .opentofu-version.",
+      "managerFilePatterns": [
+        "/^\\.opentofu-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>[0-9.]+)"
+      ],
+      "depNameTemplate": "opentofu/opentofu",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
       "description": "The kubernetes/flux managers above extract chart versions and top-level manifest images, but not images nested inside arbitrary HelmRelease values (e.g. an initContainer) - this tracks Headlamp's pinned Flux plugin image tag explicitly so it isn't silently missed.",
       "managerFilePatterns": [
         "/^infrastructure/kubernetes/observability/headlamp/helmrelease\\.yaml$/"
