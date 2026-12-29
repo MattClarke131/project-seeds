@@ -72,7 +72,13 @@ jobs:
         id: check
         run: |
           set -e
+<<<<<<< HEAD
           changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- 'infrastructure/proxmox/opentofu/*.tf' infrastructure/proxmox/opentofu/.terraform.lock.hcl scripts/check-talos-config.sh .opentofu-version .github/workflows/pr-validate.yml)
+||||||| parent of 9afdbc8 (Install Cilium from a Talos inline manifest at bootstrap)
+          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- 'infrastructure/proxmox/opentofu/*.tf' infrastructure/proxmox/opentofu/.terraform.lock.hcl scripts/check-talos-config.sh .github/workflows/pr-validate.yml)
+=======
+          changed=$(git diff --name-only "${{ github.event.pull_request.base.sha }}" HEAD -- 'infrastructure/proxmox/opentofu/*.tf' infrastructure/proxmox/opentofu/.terraform.lock.hcl 'infrastructure/kubernetes/cilium/*.yaml' scripts/check-talos-config.sh .github/workflows/pr-validate.yml)
+>>>>>>> 9afdbc8 (Install Cilium from a Talos inline manifest at bootstrap)
           if [ -z "$changed" ]; then
             echo "No Talos config files changed - skipping"
           fi

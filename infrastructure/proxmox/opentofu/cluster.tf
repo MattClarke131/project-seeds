@@ -134,8 +134,13 @@ data "talos_machine_configuration" "controlplane" {
         }
       }
     }),
-    # Cilium replaces kube-proxy and Flannel. A new cluster has no pod network
-    # until Cilium is installed - see docs/bootstrap/cilium.md.
+    # Cilium replaces kube-proxy and Flannel. Talos installs it at bootstrap.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeInlineManifestConfig"
+      name       = "cilium"
+      manifest   = data.helm_template.cilium.manifest
+    }),
     yamlencode({
       apiVersion = "v1alpha1"
       kind       = "KubeProxyConfig"

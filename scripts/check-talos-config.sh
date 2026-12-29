@@ -3,12 +3,16 @@
 # Needs tofu, and a talosctl at least as new as talos_version. Never touches real state.
 set -euo pipefail
 
-root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/infrastructure/proxmox/opentofu"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+infra="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)/infrastructure"
+root="$infra/proxmox/opentofu"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+work="$tmp/proxmox/opentofu"
+mkdir -p "$work" "$tmp/kubernetes"
 
 # state.tf is left out so state stays in the temporary directory.
-cp "$root"/{cluster,locals,providers,topology,variables}.tf "$root/.terraform.lock.hcl" "$work"
+cp -R "$infra/kubernetes/cilium" "$tmp/kubernetes/"
+cp "$root"/{cilium,cluster,locals,providers,topology,variables}.tf "$root/.terraform.lock.hcl" "$work"
 cat > "$work/check.tf" <<'TF'
 output "configs" {
   sensitive = true
