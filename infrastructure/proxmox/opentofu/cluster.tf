@@ -45,6 +45,18 @@ data "http" "worker_schematic" {
 locals {
   control_plane_install_image = "factory.talos.dev/installer/${jsondecode(data.http.control_plane_schematic.response_body).id}:${local.talos_version}"
   worker_install_image        = "factory.talos.dev/installer/${jsondecode(data.http.worker_schematic.response_body).id}:${local.talos_version}"
+
+  # Kubelet's default of 85% is past the disk limit where prepull stops pulling (75%).
+  # The minimum age keeps images that prepull downloaded for open PRs. See docs/prepull-renovate-images.md.
+  kubelet_image_cleanup_patch = yamlencode({
+    apiVersion = "v1alpha1"
+    kind       = "KubeletConfig"
+    config = {
+      imageGCHighThresholdPercent = 60
+      imageGCLowThresholdPercent  = 50
+      imageMinimumGCAge           = "96h"
+    }
+  })
 }
 
 # Generate machine configuration for each control plane node
@@ -107,6 +119,7 @@ data "talos_machine_configuration" "controlplane" {
         "topology.${var.cluster_name}/physical-host" = each.value.proxmox_node
       }
     }),
+    local.kubelet_image_cleanup_patch,
     # Talos binds these to 127.0.0.1 by default, so Prometheus cannot reach them.
     # See docs/adr/003-control-plane-metrics-exposure.md for the tradeoff.
     yamlencode({
@@ -280,6 +293,7 @@ data "talos_machine_configuration" "worker" {
         "topology.${var.cluster_name}/physical-host" = each.value.proxmox_node
       }
     }),
+    local.kubelet_image_cleanup_patch,
     # Talos 1.12+ deprecated machine.network.hostname in favor of this
     # document - setting both makes config acquisition crash on a fresh
     # install ("static hostname is already set"). See issue #159.
