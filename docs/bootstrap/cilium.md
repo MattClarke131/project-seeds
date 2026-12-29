@@ -1,39 +1,33 @@
-# Cilium CNI
+# Cluster bootstrap: Talos, Cilium and Flux
 
-Run this after the Talos VMs are up and bootstrapped, before anything that needs pod networking (Flux, storage, databases).
+Run this after the Talos VMs are up. A new cluster has no pod networking, because the Talos config disables Flannel and kube-proxy. Flux needs networking to start, so Cilium goes in first.
 
-The Talos machine config sets `cni: none` and disables kube-proxy, so a fresh cluster has no pod networking until Cilium is installed. Flux cannot install it, because Flux pods need a CNI to start.
+`scripts/bootstrap-cluster.sh` bootstraps Talos, installs Cilium with the version and values Flux uses, then installs Flux. Flux adopts Cilium and manages it from then on.
 
-A Talos inline manifest will replace this manual step. See [#318](https://github.com/MattClarke131/project-seeds/issues/318).
+## Bootstrap
 
-## Install
-
-1. Confirm the control plane is bootstrapped and the API answers:
+1. Install the tools:
    ```bash
-   talosctl bootstrap -n 10.0.10.30   # skip if already bootstrapped
-   kubectl get nodes                  # nodes show NotReady until Cilium is up
+   brew install helm yq
    ```
-2. Install Cilium from the values Flux uses. Turn off the Hubble ServiceMonitor, because its CRD does not exist until Flux installs `kube-prometheus-stack`:
+2. Point `talosctl` at the new cluster. See [Terraform Configuration](./terraform.md).
+3. Run the script with the IP of the first control plane:
    ```bash
-   helm repo add cilium https://helm.cilium.io/
-   helm repo update
-   helm install cilium cilium/cilium \
-     --version "$(yq '.spec.chart.spec.version' infrastructure/kubernetes/cilium/helmrelease.yaml)" \
-     --namespace kube-system \
-     -f <(yq '.spec.values' infrastructure/kubernetes/cilium/helmrelease.yaml) \
-     --set hubble.metrics.serviceMonitor.enabled=false
+   scripts/bootstrap-cluster.sh 10.0.10.30
    ```
-3. Apply the LB pool and L2 policy (Flux applies them later, but ingress needs them now):
-   ```bash
-   kubectl apply -f infrastructure/kubernetes/cilium/lb-ip-pool.yaml
-   kubectl apply -f infrastructure/kubernetes/cilium/l2-announcement-policy.yaml
-   ```
+   Expected: it stops at Flux and asks for the deploy key.
+4. Create the [deploy key](../../clusters/eye-of-michael/README.md#deploy-key), then run the script again.
+   Expected: `Done. Flux now installs everything else.`
+
+The script writes its kubeconfig to `~/.kube/bootstrap-<cluster>.yaml` and leaves your current context alone.
 
 ## Verify
 
 ```bash
+export KUBECONFIG=~/.kube/bootstrap-<cluster>.yaml
 kubectl get nodes                                   # all Ready
 kubectl get pods -n kube-system -l k8s-app=cilium   # one Running pod per node
+kubectl get kustomizations -n flux-system           # Ready, except apps that wait for secrets
 kubectl get svc -n ingress-nginx ingress-nginx-controller   # EXTERNAL-IP in 10.0.10.60-69
 ```
 
