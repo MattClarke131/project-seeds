@@ -24,6 +24,12 @@ retry() {
   done
 }
 
+# A node refuses to bootstrap just after boot, or when etcd already has data.
+bootstrap_talos() {
+  local result
+  result="$(talos bootstrap 2>&1)" || grep -q AlreadyExists <<< "$result"
+}
+
 for tool in talosctl kubectl helm yq; do
   command -v "$tool" > /dev/null || die "$tool is not installed"
 done
@@ -34,11 +40,7 @@ read -r -p "Type the cluster name to continue: " answer
 [ "$answer" = "$cluster" ] || die "names do not match, nothing was changed"
 
 echo "==> Talos"
-if talos etcd members > /dev/null 2>&1; then
-  echo "already bootstrapped"
-else
-  talos bootstrap
-fi
+retry bootstrap_talos
 
 # A separate kubeconfig, so no step can reach the cluster in your current context.
 export KUBECONFIG="$HOME/.kube/bootstrap-$cluster.yaml"
