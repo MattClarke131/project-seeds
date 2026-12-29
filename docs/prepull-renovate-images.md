@@ -31,10 +31,16 @@ A PR whose pulls are not all done gets no status, and the next run retries. Reno
 - Pulls run one at a time, with a 45 second pause after each razlo pull.
 - A run pulls at most 4 images onto razlo. Later runs continue. Images already on the node do not count.
 - Any node whose pull times out (15 minutes), or that still has a pull pod from an earlier run, gets no more pulls that run.
-- Any node above 70% disk use on `/var` gets no pulls.
+- Any node at 75% disk use or more on `/var` gets no pulls.
 - A registry 429 stops further pulls from that registry for the run.
 
 Tune these with env vars on the CronJob (see the top of `prepull.sh`).
+
+## Image cleanup
+Kubelet deletes unused images when a node's disk passes 60%, and stops at 50%. It keeps every image for its first 4 days on the node. The settings are in `infrastructure/proxmox/opentofu/cluster.tf` (#679).
+
+- After 4 days, a pre-pulled image that never ran is among the first deleted. Its PR keeps the green status, and the upgrade downloads the image again.
+- A kubelet restart resets every image's age, so that node cleans up nothing for the next 4 days.
 
 ## Phase 1 limits
 - The job only posts green. It never posts pending or failure, so a broken job cannot block a PR.
