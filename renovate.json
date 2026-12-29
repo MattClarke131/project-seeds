@@ -226,6 +226,16 @@
       "commitMessagePrefix": "[Auto-Merge]"
     },
     {
+      "description": "Automerge OpenTofu's patch bumps. The version file changes nothing live, and CI validates every root with the new version. Minors stay manual because state they write may not open in an older version.",
+      "matchPackageNames": ["opentofu/opentofu"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false,
+      "commitMessagePrefix": "[Auto-Merge]"
+    },
+    {
       "description": "newt carries all public ingress through the Pangolin tunnel, so its bumps always stay manual.",
       "matchPackageNames": ["fosrl/newt"],
       "automerge": false
