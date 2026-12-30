@@ -2,6 +2,8 @@
 
 Replace the CA that `talosctl` and the nodes use to trust each other. Apps keep running, and no node reboots. This does not rotate the Kubernetes, etcd, or aggregator CAs.
 
+If you also rotate the Kubernetes CA, follow [After a Kubernetes CA rotation](#after-a-kubernetes-ca-rotation). There is no full runbook for that rotation yet.
+
 Never rotate by replacing `talos_machine_secrets`. That regenerates every cluster secret in state at once, while the nodes keep the old ones.
 
 ## Step 0: preflight
@@ -103,3 +105,28 @@ Expected: no output. This deletes the rollback copies, so finish step 5 first.
   infrastructure/proxmox/opentofu/tofu.sh state push -force ~/ca-rotation/state.old.json
   ```
   Expected: no error. The old state still holds the old CA, so step 4 is still required.
+
+## After a Kubernetes CA rotation
+
+Pods that read the CA only at startup reject the API server's new certificate until they restart. Do this as soon as the rotation finishes.
+
+1. Restart `reflector` first. It retries without a pause and floods Loki, at over a million log lines in 10 minutes.
+   ```bash
+   kubectl rollout restart deployment reflector -n kube-system
+   kubectl rollout status deployment reflector -n kube-system
+   kubectl logs deployment/reflector -n kube-system --since=1m | grep -c AuthenticationException
+   ```
+   Expected: `successfully rolled out`, then `0`.
+2. Wait 10 minutes, because most pods recover on their own. Then find the ones that still reject the certificate. In Grafana, run this Loki query over the last 5 minutes:
+   ```logql
+   sum by (namespace, container) (count_over_time({namespace=~".+", namespace!="observability"} |~ `x509: certificate signed by unknown authority|RemoteCertificateValidation` [5m]))
+   ```
+   Restart each workload it lists, then run it again. Leave Postgres for last, and restart its replicas before the primary. Expected: no results.
+3. Check the `observability` pods directly, because Loki logs its own queries and would match.
+   ```bash
+   for pod in $(kubectl get pods -n observability --field-selector=status.phase=Running -o name); do
+     count=$(kubectl logs -n observability "$pod" --all-containers --since=5m | grep 'x509: certificate signed by unknown authority' | grep -vc 'query=')
+     [ "$count" -gt 0 ] && echo "$pod: $count"
+   done
+   ```
+   Restart each workload it lists, then run it again. Expected: no output.
