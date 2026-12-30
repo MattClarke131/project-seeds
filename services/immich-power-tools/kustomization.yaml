@@ -6,6 +6,5 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - httproute.yaml
-  - ingress.yaml
   - listenerset.yaml
   - service.yaml
