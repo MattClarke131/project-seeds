@@ -15,7 +15,7 @@ spec:
         kind: HelmRepository
         name: immich
   install:
-    # The chart's schema loads another schema from GitHub, which Flux doesn't allow.
+    # Helm blocks the schema this chart loads from GitHub. renovate.json says when to remove this.
     disableSchemaValidation: true
     remediation:
       retries: 1
