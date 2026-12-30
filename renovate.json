@@ -213,7 +213,7 @@
     },
     {
       "description": "Automerge Headlamp's minor and patch bumps. It's a read-only dashboard that's rarely used, so staying current matters more than reviewing each release.",
-      "matchPackageNames": ["headlamp", "ghcr.io/headlamp-k8s/headlamp-plugin-flux"],
+      "matchPackageNames": ["headlamp"],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "automergeType": "pr",
@@ -318,6 +318,17 @@
       "description": "agentgateway's CRD and controller charts share a version; bump them in one PR so the CRDs never lag the controller",
       "matchPackageNames": ["cr.agentgateway.dev/charts/**"],
       "groupName": "agentgateway"
+    },
+    {
+      "description": "GHCR gives no release dates, so Renovate would hold these updates forever. Open their PRs without the wait, and merge by hand because nothing checked the release's age.",
+      "matchDepNames": ["seerr-chart", "ghcr.io/headlamp-k8s/headlamp-plugin-flux"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "groupName": null,
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "prBodyNotes": [
+        "**Before merging:** Renovate could not check this release's age. Look up when {{{newVersion}}} came out, and wait if it is under 6 days old."
+      ]
     },
     {
       "description": "Immich server updates can migrate the photo database, so merge every one by hand, including patches.",
