@@ -320,6 +320,26 @@
       "groupName": "agentgateway"
     },
     {
+      "description": "Immich server updates can migrate the photo database, so merge every one by hand, including patches.",
+      "matchPackageNames": ["immich-app/immich"],
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "addLabels": ["needs-live-testing"],
+      "prBodyNotes": [
+        "**Before merging:** this update can migrate the photo database.\n\n1. Read the [release notes](https://github.com/immich-app/immich/releases) for every version since {{{currentVersion}}}.\n2. Check that last night's `immich-db` backup reached R2.\n3. Check that Immich Power Tools supports {{{newVersion}}}."
+      ]
+    },
+    {
+      "description": "Immich's chart installs without its values check, because Helm blocks the schema it loads from GitHub. Review every update by hand, and restore the check once the chart allows it.",
+      "matchFileNames": ["services/immich/helmrelease.yaml"],
+      "matchDepNames": ["immich"],
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "prBodyNotes": [
+        "**Before merging:** this chart installs without checking its values, see `disableSchemaValidation` in `services/immich/helmrelease.yaml`.\n\n1. Run this. No output for `$ref` means the chart is fixed, so remove both `disableSchemaValidation` lines and this Renovate rule.\n   `helm pull oci://ghcr.io/immich-app/immich-charts/immich --version {{{newVersion}}} --untar -d /tmp/immich-chart && grep '\"$ref\": \"http' /tmp/immich-chart/immich/values.schema.json`\n2. If it is not fixed, compare the rendered chart with the live objects, because nothing else catches a wrong value."
+      ]
+    },
+    {
       "description": "GHCR and similar registries give no release dates, so Renovate would hold their updates forever. This rule and the ones below look up versions in GitHub releases instead.",
       "matchPackageNames": ["ghcr.io/autobrr/autobrr"],
       "overrideDatasource": "github-releases",
@@ -367,26 +387,6 @@
       "overrideDatasource": "github-releases",
       "overridePackageName": "immich-app/immich-charts",
       "extractVersion": "^immich-(?<version>.+)$"
-    },
-    {
-      "description": "Immich server updates can migrate the photo database, so merge every one by hand, including patches.",
-      "matchPackageNames": ["immich-app/immich"],
-      "automerge": false,
-      "commitMessagePrefix": "",
-      "addLabels": ["needs-live-testing"],
-      "prBodyNotes": [
-        "**Before merging:** this update can migrate the photo database.\n\n1. Read the [release notes](https://github.com/immich-app/immich/releases) for every version since {{{currentVersion}}}.\n2. Check that last night's `immich-db` backup reached R2.\n3. Check that Immich Power Tools supports {{{newVersion}}}."
-      ]
-    },
-    {
-      "description": "Immich's chart installs without its values check, because Helm blocks the schema it loads from GitHub. Review every update by hand, and restore the check once the chart allows it.",
-      "matchFileNames": ["services/immich/helmrelease.yaml"],
-      "matchDepNames": ["immich"],
-      "automerge": false,
-      "commitMessagePrefix": "",
-      "prBodyNotes": [
-        "**Before merging:** this chart installs without checking its values, see `disableSchemaValidation` in `services/immich/helmrelease.yaml`.\n\n1. Run this. No output for `$ref` means the chart is fixed, so remove both `disableSchemaValidation` lines and this Renovate rule.\n   `helm pull oci://ghcr.io/immich-app/immich-charts/immich --version {{{newVersion}}} --untar -d /tmp/immich-chart && grep '\"$ref\": \"http' /tmp/immich-chart/immich/values.schema.json`\n2. If it is not fixed, compare the rendered chart with the live objects, because nothing else catches a wrong value."
-      ]
     }
   ]
 }
