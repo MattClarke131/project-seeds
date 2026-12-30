@@ -3,7 +3,6 @@
 # extracted copy after import (#169). Config is env-only; see ../README.md.
 # Standalone rather than a qbittorrent-vpn sidecar: it needs the shared media
 # volume but not the VPN, so its restarts never drop qBittorrent or gluetun.
-# sonarr-anime is skipped: it is kept but unused (#167).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

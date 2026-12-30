@@ -38,13 +38,6 @@ spec:
                     secretKeyRef:
                       name: sonarr-api-key
                       key: api-key
-                - name: SONARR_ANIME_URL
-                  value: "http://sonarr-anime.downloads-standard.svc.cluster.local:8989"
-                - name: SONARR_ANIME_API_KEY
-                  valueFrom:
-                    secretKeyRef:
-                      name: sonarr-anime-api-key
-                      key: api-key
                 - name: BATCH_CAP
                   value: "2"
                 - name: MISSING_SLOTS

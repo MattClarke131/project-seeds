@@ -70,12 +70,6 @@ INSTANCES = [
         "url": os.environ["SONARR_URL"],
         "api_key": os.environ["SONARR_API_KEY"],
     },
-    {
-        "key": "sonarr-anime",
-        "kind": "sonarr",
-        "url": os.environ["SONARR_ANIME_URL"],
-        "api_key": os.environ["SONARR_ANIME_API_KEY"],
-    },
 ]
 
 

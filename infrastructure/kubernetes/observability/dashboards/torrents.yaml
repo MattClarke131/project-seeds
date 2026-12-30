@@ -858,7 +858,7 @@ data:
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "description": "Whether each app's API answers exportarr. Down also means its exporter is down. sonarr-anime is not exported; it is kept but unused (#167).",
+          "description": "Whether each app's API answers exportarr. Down also means its exporter is down.",
           "id": 37,
           "title": "App status",
           "type": "stat",
