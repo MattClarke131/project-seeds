@@ -4,6 +4,8 @@ metadata:
   name: postgres
   namespace: database
 spec:
+  # Pinned so a rebuild gets this version, not the operator's default.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.1-system-trixie
   bootstrap:
     initdb:
       database: jfstat
