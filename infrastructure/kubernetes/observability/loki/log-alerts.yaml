@@ -1,0 +1,45 @@
+# Loki evaluates these and sends them to Alertmanager. Metric alerts live in
+# kube-prometheus-stack/custom-alerts.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: loki-log-alerts
+  namespace: observability
+  labels:
+    loki_rule: "true"
+  annotations:
+    # Loki reads rules per tenant, and "fake" is its tenant name when auth is off.
+    k8s-sidecar-target-directory: fake
+data:
+  log-alerts.yaml: |
+    groups:
+      - name: log-alerts
+        rules:
+          # Skips this namespace because Loki logs the text of every query, including this one.
+          - alert: LogDatabaseCorruption
+            expr: |
+              sum by (namespace, container) (
+                count_over_time({namespace=~".+", namespace!="observability"} |~ `(?i)(database disk image is malformed|invalid page in block|could not read block)` [15m])
+              ) > 0
+            labels:
+              severity: critical
+            annotations:
+              summary: "An app reports a corrupt database."
+              description: >-
+                {{ $labels.namespace }}/{{ $labels.container }} logged a database
+                corruption error in the last 15 minutes. Back up what is readable
+                before restarting or repairing it.
+          # Normal peaks are under 30,000 lines.
+          - alert: LogFlood
+            expr: |
+              sum by (namespace, container) (
+                count_over_time({namespace=~".+"}[10m])
+              ) > 100000
+            labels:
+              severity: warning
+            annotations:
+              summary: "A container is flooding Loki with logs."
+              description: >-
+                {{ $labels.namespace }}/{{ $labels.container }} wrote
+                {{ $value | humanize }} lines in 10 minutes. It is probably stuck
+                in a retry loop.
