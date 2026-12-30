@@ -3,6 +3,7 @@
 
 # Infrastructure
 brew "tenv"           # runs the OpenTofu version in .opentofu-version
+brew "cosign"         # tenv uses it to verify OpenTofu downloads
 brew "talosctl"
 brew "cdrtools"       # mkisofs, for the Talos boot ISOs
 
