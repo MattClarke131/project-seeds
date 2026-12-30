@@ -11,4 +11,6 @@ resources:
   - library-pvc.yaml
   - helmrepository.yaml
   - helmrelease.yaml
+  - httproute.yaml
+  - listenerset.yaml
   - ../immich-power-tools
