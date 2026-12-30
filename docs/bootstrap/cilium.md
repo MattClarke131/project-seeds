@@ -6,10 +6,7 @@ Run this after the Talos VMs are up. A new cluster has no pod networking, becaus
 
 ## Bootstrap
 
-1. Install the tools:
-   ```bash
-   brew install helm yq
-   ```
+1. Install the [tools](./README.md#tools).
 2. Point `talosctl` at the new cluster. See [Terraform Configuration](./terraform.md).
 3. Run the script with the IP of the first control plane:
    ```bash
