@@ -118,6 +118,14 @@
       "depNameTemplate": "ankitects/anki",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the Immich server. Uses GitHub releases because GHCR gives no release dates, so Renovate would hold its updates forever.",
+      "managerFilePatterns": ["/^services/immich/helmrelease\\.yaml$/"],
+      "matchStrings": ["\\n\\s+tag:\\s*(?<currentValue>v[0-9.]+)"],
+      "depNameTemplate": "immich-app/immich",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "hostRules": [
@@ -310,6 +318,16 @@
       "description": "agentgateway's CRD and controller charts share a version; bump them in one PR so the CRDs never lag the controller",
       "matchPackageNames": ["cr.agentgateway.dev/charts/**"],
       "groupName": "agentgateway"
+    },
+    {
+      "description": "Immich server updates can migrate the photo database, so merge every one by hand, including patches.",
+      "matchPackageNames": ["immich-app/immich"],
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "addLabels": ["needs-live-testing"],
+      "prBodyNotes": [
+        "**Before merging:** this update can migrate the photo database.\n\n1. Read the [release notes](https://github.com/immich-app/immich/releases) for every version since {{{currentVersion}}}.\n2. Check that last night's `immich-db` backup reached R2.\n3. Check that Immich Power Tools supports {{{newVersion}}}."
+      ]
     },
     {
       "description": "Immich's chart installs without its values check, because Helm blocks the schema it loads from GitHub. Review every update by hand, and restore the check once the chart allows it.",
