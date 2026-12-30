@@ -1,5 +1,18 @@
 # Bootstrapping your Proxmox cluster
 
+## Tools
+
+From the repo root, on a Mac:
+
+```bash
+brew bundle --no-upgrade   # installs what is missing from the Brewfile
+tenv tofu install          # installs the OpenTofu version in .opentofu-version
+```
+
+Run `tenv tofu install` again after `.opentofu-version` changes.
+
+## Steps
+
 1. **[Proxmox Cluster Setup](./proxmox-cluster.md)**
   - Install Proxmox VE on each node
   - Configure networking and static IPs
