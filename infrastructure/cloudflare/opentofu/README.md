@@ -3,11 +3,11 @@
 OpenTofu module for `labmatt.com` DNS. All records are `A`, DNS-only (not
 proxied), grouped by target in `variables.tf`/`locals.tf`:
 
-- a `*.labmatt.com` wildcard → `ingress_ip` (in-cluster ingress-nginx
-  LoadBalancer on the k8sVNet). Any in-cluster service's `ingress.yaml`
-  host just works against this - no DNS change needed, ever.
-- `gateway_hostnames` → `gateway_ip` (in-cluster Envoy Gateway). Apps
-  move here one at a time as they leave ingress-nginx (#444); see
+- a `*.labmatt.com` wildcard → `gateway_ip` (in-cluster Envoy Gateway).
+  Any app with a `ListenerSet` and `HTTPRoute` works against this, with no
+  DNS change.
+- `gateway_hostnames` → `gateway_ip`, the same target. These records date
+  from the move off ingress-nginx (#444), and new apps don't need one; see
   [envoy-gateway](../../kubernetes/envoy-gateway/README.md)
 - `tunnel_hostnames` → `edge_proxy_ipv4` (Hetzner edge proxy running
   Pangolin; see [infrastructure/tunnel](../../tunnel))
