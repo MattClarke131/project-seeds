@@ -321,7 +321,7 @@
     },
     {
       "description": "GHCR gives no release dates, so Renovate would hold these updates forever. Open their PRs without the wait, and merge by hand because nothing checked the release's age.",
-      "matchDepNames": ["seerr-chart", "ghcr.io/headlamp-k8s/headlamp-plugin-flux"],
+      "matchDepNames": ["seerr-chart", "ghcr.io/headlamp-k8s/headlamp-plugin-flux", "ghcr.io/jaredtrent/jellyfin-mcp"],
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "groupName": null,
       "automerge": false,
