@@ -1,6 +1,6 @@
 FROM python:3.15.2-slim-trixie AS builder
 
-COPY --from=astral/uv:0.13.17 /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.13.17 /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 
 WORKDIR /app
