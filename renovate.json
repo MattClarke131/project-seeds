@@ -359,6 +359,55 @@
       "prBodyNotes": [
         "**Before merging:** this chart installs without checking its values, see `disableSchemaValidation` in `services/immich/helmrelease.yaml`.\n\n1. Run this. No output for `$ref` means the chart is fixed, so remove both `disableSchemaValidation` lines and this Renovate rule.\n   `helm pull oci://ghcr.io/immich-app/immich-charts/immich --version {{{newVersion}}} --untar -d /tmp/immich-chart && grep '\"$ref\": \"http' /tmp/immich-chart/immich/values.schema.json`\n2. If it is not fixed, compare the rendered chart with the live objects, because nothing else catches a wrong value."
       ]
+    },
+    {
+      "description": "GHCR and similar registries give no release dates, so Renovate would hold their updates forever. This rule and the ones below look up versions in GitHub releases instead.",
+      "matchPackageNames": ["ghcr.io/autobrr/autobrr"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "autobrr/autobrr"
+    },
+    {
+      "description": "Look up exportarr in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/onedr0p/exportarr"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "onedr0p/exportarr"
+    },
+    {
+      "description": "Look up qbittorrent-exporter in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/martabal/qbittorrent-exporter"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "martabal/qbittorrent-exporter"
+    },
+    {
+      "description": "Look up immich-power-tools in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/immich-power-tools/immich-power-tools"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "immich-power-tools/immich-power-tools"
+    },
+    {
+      "description": "Look up talosctl in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/siderolabs/talosctl"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "siderolabs/talos"
+    },
+    {
+      "description": "Look up uv in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/astral-sh/uv"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "astral-sh/uv"
+    },
+    {
+      "description": "Look up the agentgateway charts in GitHub releases, which have dates.",
+      "matchPackageNames": ["cr.agentgateway.dev/charts/**"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "agentgateway/agentgateway"
+    },
+    {
+      "description": "Look up the Immich chart in GitHub releases, which have dates. Its release tags look like immich-0.14.0.",
+      "matchPackageNames": ["ghcr.io/immich-app/immich-charts/immich"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "immich-app/immich-charts",
+      "extractVersion": "^immich-(?<version>.+)$"
     }
   ]
 }
