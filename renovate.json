@@ -350,6 +350,12 @@
       "overridePackageName": "siderolabs/talos"
     },
     {
+      "description": "Look up uv in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/astral-sh/uv"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "astral-sh/uv"
+    },
+    {
       "description": "Look up the agentgateway charts in GitHub releases, which have dates.",
       "matchPackageNames": ["cr.agentgateway.dev/charts/**"],
       "overrideDatasource": "github-releases",
