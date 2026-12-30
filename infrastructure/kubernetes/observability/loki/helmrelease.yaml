@@ -44,6 +44,14 @@ spec:
         type: filesystem
       limits_config:
         retention_period: 4320h
+      rulerConfig:
+        storage:
+          type: local
+          local:
+            directory: /rules
+        # Scratch space. It must differ from the rules directory.
+        rule_path: /tmp/loki-ruler
+        alertmanager_url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
       compactor:
         working_directory: /var/loki/compactor
         retention_enabled: true

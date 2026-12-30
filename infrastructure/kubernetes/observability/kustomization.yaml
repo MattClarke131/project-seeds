@@ -47,6 +47,7 @@ resources:
   - loki/helmrepository.yaml
   - loki/pvc.yaml
   - loki/helmrelease.yaml
+  - loki/log-alerts.yaml
   - json-exporter/helmrelease.yaml
   - ntfy-alertmanager/configmap.yaml
   - ntfy-alertmanager/deployment.yaml
