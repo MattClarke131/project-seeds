@@ -22,7 +22,7 @@ spec:
     spec:
       containers:
       - name: gluetun
-        image: ghcr.io/qdm12/gluetun:v3.41.3
+        image: qmcgaw/gluetun:v3.41.3
         securityContext:
           capabilities:
             add:
@@ -93,7 +93,7 @@ spec:
             cpu: "500m"
 
       - name: qbittorrent
-        image: lscr.io/linuxserver/qbittorrent:5.1.4-r2-ls444
+        image: linuxserver/qbittorrent:5.1.4-r2-ls444
         env:
         - name: PUID
           value: "1000"
