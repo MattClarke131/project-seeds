@@ -8,7 +8,7 @@ resource "cloudflare_dns_record" "wildcard" {
   zone_id = data.cloudflare_zone.labmatt.zone_id
   name    = "*.${var.zone_name}"
   type    = "A"
-  content = var.ingress_ip
+  content = var.gateway_ip
   proxied = false
   ttl     = 1 # Auto
 }
