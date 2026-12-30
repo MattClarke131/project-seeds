@@ -15,9 +15,12 @@ spec:
         kind: HelmRepository
         name: immich
   install:
+    # The chart's schema loads another schema from GitHub, which Flux doesn't allow.
+    disableSchemaValidation: true
     remediation:
       retries: 1
   upgrade:
+    disableSchemaValidation: true
     remediation:
       retries: 1
   values:
