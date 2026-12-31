@@ -39,7 +39,6 @@ variable "gateway_hostnames" {
     "radarr-portuguese",
     "sabnzbd",
     "sonarr",
-    "sonarr-anime",
     "sonarr-portuguese",
     "todo",
     "vikunja",

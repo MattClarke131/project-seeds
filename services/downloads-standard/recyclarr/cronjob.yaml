@@ -34,11 +34,6 @@ spec:
                     secretKeyRef:
                       name: sonarr-api-key
                       key: api-key
-                - name: SONARR_ANIME_API_KEY
-                  valueFrom:
-                    secretKeyRef:
-                      name: sonarr-anime-api-key
-                      key: api-key
                 - name: COMPlus_EnableDiagnostics
                   value: "0"
               securityContext:
