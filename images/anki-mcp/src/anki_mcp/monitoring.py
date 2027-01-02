@@ -54,5 +54,9 @@ def start_monitoring(metrics: Metrics, port: int, mcp_port: int) -> None:
     app = build_monitoring_app(metrics, mcp_port)
     # Not access_log=False: uvicorn has one access logger, so that would silence the MCP port too.
     logging.getLogger("uvicorn.access").addFilter(hide_routine_requests)
-    server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=port, log_config=None))
-    threading.Thread(target=server.run, name="monitoring", daemon=True).start()
+    config = uvicorn.Config(app, host="0.0.0.0", port=port, log_config=None)
+    # Claim the port in the caller's thread: a failure inside the daemon thread would leave the MCP port up alone.
+    listener = config.bind_socket()
+    listener.listen(config.backlog)
+    server = uvicorn.Server(config)
+    threading.Thread(target=server.run, args=([listener],), name="monitoring", daemon=True).start()

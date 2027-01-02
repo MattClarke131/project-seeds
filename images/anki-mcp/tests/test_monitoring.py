@@ -94,13 +94,23 @@ def test_only_routine_requests_stay_out_of_the_access_log(path, status, logged):
 
 
 def test_monitoring_leaves_the_access_log_on(metrics, monkeypatch):
-    monkeypatch.setattr(uvicorn.Server, "run", lambda self: None)
+    monkeypatch.setattr(uvicorn.Server, "run", lambda self, sockets: sockets[0].close())
     access_log = logging.getLogger("uvicorn.access")
     try:
         start_monitoring(metrics, 0, 1)
         assert access_log.propagate
     finally:
         access_log.removeFilter(hide_routine_requests)
+
+
+def test_a_taken_monitoring_port_stops_the_server(metrics):
+    access_log = logging.getLogger("uvicorn.access")
+    with socket.create_server(("0.0.0.0", 0)) as taken:
+        try:
+            with pytest.raises(SystemExit):
+                start_monitoring(metrics, taken.getsockname()[1], 1)
+        finally:
+            access_log.removeFilter(hide_routine_requests)
 
 
 def calls(metrics, tool, result):
