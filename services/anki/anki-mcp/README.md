@@ -9,9 +9,10 @@ Lets AI assistants read, add, edit and delete Anki cards through agentgateway at
 - **Saving changes:** a write tool syncs, makes its change and syncs again before it answers. If the second sync fails, it drops its copy of the collection and reports an error, so a failed change never appears later.
 - **Backups:** [anki-backup](../anki-backup/README.md) saves the collection daily. Its README has the restore steps and how to back up before a large change.
 - **Full syncs:** it downloads when the sync server needs a full sync, and never uploads a whole collection.
-- **Login:** every request except `/health` needs a bearer token, which agentgateway adds. Without it the server answers `401`, even through `kubectl port-forward`.
-- **Network policy:** only the agentgateway proxy may connect. The pod reaches only DNS and the sync server.
-- **Probes:** they run inside the container, so the network policy needs no rule for the node.
+- **Login:** every request to port 8080 needs a bearer token, which agentgateway adds. Without it the server answers `401`, even through `kubectl port-forward`.
+- **Ports:** 8080 serves the tools, to the agentgateway proxy only. 9090 serves `/health` and `/metrics` without a token, to the node (for probes) and Prometheus only. The pod reaches only DNS and the sync server.
+- **Health:** `/health` fails when port 8080 stops answering, so Kubernetes restarts a hung server. It does not check the sync server.
+- **Metrics:** tool calls by tool, result and duration, and syncs by result. They hold no deck names, searches or card content. The [PodMonitor](../../../infrastructure/kubernetes/observability/services/anki-mcp-podmonitor.yaml) scrapes them, and the Needs Action dashboard shows a row when the latest sync failed.
 
 ## Secrets
 
@@ -49,7 +50,6 @@ agentgateway needs a copy in `agents`; see [its README](../../../infrastructure/
 
 ```sh
 kubectl -n anki port-forward svc/anki-mcp 8080:8080
-curl -s http://127.0.0.1:8080/health   # ok
 TOKEN=$(kubectl -n anki get secret anki-mcp-http-token -o jsonpath='{.data.token}' | base64 -d)
 curl -s http://127.0.0.1:8080/mcp \
   -H "Authorization: Bearer $TOKEN" \
@@ -60,5 +60,13 @@ unset TOKEN
 ```
 
 Without the `Authorization` header, the same request gets `401`.
+
+Health and metrics are on the pod, not the Service:
+
+```sh
+kubectl -n anki port-forward deploy/anki-mcp 9090:9090
+curl -s http://127.0.0.1:9090/health   # ok
+curl -s http://127.0.0.1:9090/metrics
+```
 
 Through the gateway, see [its README](../../../infrastructure/kubernetes/agentgateway/README.md).

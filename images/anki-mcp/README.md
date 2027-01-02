@@ -10,11 +10,13 @@ It signs in with the account's session key, not its password. The sync server de
 ```
 pyproject.toml, uv.lock        # dependencies; anki matches the sync server's ANKI_VERSION
 src/anki_mcp/config.py         # environment settings and the session key derivation
-src/anki_mcp/auth.py           # the bearer token check on every path but /health
+src/anki_mcp/auth.py           # the bearer token check on every path of the MCP port
 src/anki_mcp/redact.py         # masks the key and token in returned errors and logs
 src/anki_mcp/collection.py     # local collection, sync and full sync choices
 src/anki_mcp/backup.py         # the anki-backup job
-src/anki_mcp/server.py         # registers tools, /health and the HTTP entry point
+src/anki_mcp/metrics.py        # Prometheus metrics for tool calls and syncs
+src/anki_mcp/monitoring.py     # /health and /metrics, on their own port
+src/anki_mcp/server.py         # registers tools, and the HTTP entry point
 src/anki_mcp/tools/            # one module per topic: decks, notes, note types, tags
 tests/                         # unit tests; also check the gateway allowlist and Anki version
 tests/integration/             # real sync clients against a real sync server
@@ -30,6 +32,7 @@ The same image holds `anki-backup`, the daily and monthly jobs in [services/anki
 | `ANKI_MCP_TOKEN` | Server only: callers must send it as `Authorization: Bearer <token>`. At least 32 characters |
 | `ANKI_COLLECTION_DIR` | Local copy, default `/data` |
 | `PORT` | HTTP port, default `8080`. MCP is served at `/mcp` |
+| `METRICS_PORT` | Port for `/health` and `/metrics`, default `9090`. Needs no token |
 | `ANKI_BACKUP_DIR` | `anki-backup` only: where packages go, default `/backup` |
 | `ANKI_BACKUP_KEEP` | `anki-backup` only: how many to keep, default `60` |
 | `ANKI_BACKUP_MEDIA` | `anki-backup` only: `true` includes images and audio, default off |
@@ -52,7 +55,7 @@ In the other, use the key that server derives from its login:
 export ANKI_SYNC_ENDPOINT=http://127.0.0.1:18080/
 export ANKI_SYNC_HKEY=$(printf %s alice:not-a-secret | shasum -a 1 | cut -d' ' -f1)
 export ANKI_MCP_TOKEN=$(openssl rand -hex 32)
-ANKI_COLLECTION_DIR="$(mktemp -d)" PORT=18081 uv run anki-mcp
+ANKI_COLLECTION_DIR="$(mktemp -d)" PORT=18081 METRICS_PORT=18082 uv run anki-mcp
 ```
 
 ## Adding a tool

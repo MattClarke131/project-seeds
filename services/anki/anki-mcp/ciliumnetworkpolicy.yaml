@@ -1,4 +1,4 @@
-# Default-deny: only the agentgateway proxy may connect, and the server may call only DNS and the sync server.
+# Default-deny: each port admits only its own callers, and the server may call only DNS and the sync server.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -8,8 +8,7 @@ spec:
   endpointSelector:
     matchLabels:
       app: anki-mcp
-  # Probes run in the container (deployment.yaml), so only the gateway needs a rule.
-  # kubectl port-forward bypasses policy.
+  # The tools (8080) are for the gateway only. kubectl port-forward bypasses policy.
   ingress:
     - fromEndpoints:
         - matchLabels:
@@ -18,6 +17,21 @@ spec:
       toPorts:
         - ports:
             - port: "8080"
+              protocol: TCP
+    # Health and metrics, for kubelet probes and Prometheus.
+    - fromEntities:
+        - host
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: observability
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9090"
               protocol: TCP
   egress:
     - toEndpoints:

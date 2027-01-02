@@ -54,6 +54,7 @@ resources:
   - ntfy/deployment.yaml
   - ntfy/listenerset.yaml
   - ntfy/httproute.yaml
+  - services/anki-mcp-podmonitor.yaml
   - services/autobrr-servicemonitor.yaml
   - services/exportarr-servicemonitor.yaml
   - services/jellyfin-servicemonitor.yaml

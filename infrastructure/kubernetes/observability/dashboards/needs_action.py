@@ -65,7 +65,7 @@ def build_panels(red):
         etcd(limit), cpu_steal(limit), postgres(limit), tunnel(limit), sites(limit), vpn(limit), site_errors(limit), workloads(limit),
         memory(limit), restarts(limit), flux(limit), cronjobs(limit), volumes(limit), certificates(limit),
         graphics_chip(limit), arr_apps(limit), scrape_targets(limit), versions(limit), unused_storage(limit),
-        r2_storage(limit),
+        r2_storage(limit), anki(limit),
     ]
 
 
@@ -499,6 +499,21 @@ def r2_storage(limit):
         f" and on () (sum({buckets}) > {limit('8e9', 0)})",
         needs=["last_over_time(cloudflare_r2_payload_bytes[3h])"],
         rename={"Value": "size"}, formats={"size": {"unit": "decbytes", "custom.align": "left"}})
+
+
+def anki(limit):
+    failure = "max(anki_mcp_last_sync_failure_timestamp_seconds)"
+    success = "max(anki_mcp_last_sync_success_timestamp_seconds)"
+    # The loosened query shows a fixed minute, because a failure time of 0 would read as 57 years ago.
+    failed_ago = limit(f"time() - ({failure} > {success})", f"60 + 0 * {failure}")
+    return Panel(
+        "anki", "Anki MCP can't sync",
+        "The latest sync failed, so AI assistants can't read or change cards. It syncs only when a tool runs, so"
+        " a row stays until the next successful call or a restart. Run `kubectl logs -n anki deploy/anki-mcp`.",
+        "**Anki MCP:** the latest sync with the sync server failed",
+        tag(failed_ago, "issue", "Latest sync failed"),
+        needs=["anki_mcp_last_sync_failure_timestamp_seconds", "anki_mcp_last_sync_success_timestamp_seconds"],
+        rename={"Value": "failed (ago)"}, formats={"failed (ago)": {"unit": "s", "decimals": 1}})
 
 
 # --- Panels about the board itself. ---

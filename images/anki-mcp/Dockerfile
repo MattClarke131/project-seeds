@@ -14,6 +14,6 @@ FROM python:3.15.2-slim-trixie
 
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH=/app/.venv/bin:$PATH PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-EXPOSE 8080
+EXPOSE 8080 9090
 USER 1000:1000
 CMD ["anki-mcp"]
