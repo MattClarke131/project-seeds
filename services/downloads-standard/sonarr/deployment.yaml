@@ -4,7 +4,7 @@ metadata:
   name: sonarr-standard
   namespace: downloads-standard
   annotations:
-    ignore-check.kube-linter.io/run-as-non-root: "hotio s6-overlay base image runs its init as root to chown /config etc. to PUID/PGID before dropping to that user; forcing runAsNonRoot at the k8s level would skip that step entirely"
+    ignore-check.kube-linter.io/run-as-non-root: "linuxserver.io s6-overlay base image runs its init as root to chown /config etc. to PUID/PGID before dropping to that user; forcing runAsNonRoot at the k8s level would skip that step entirely"
     ignore-check.kube-linter.io/no-read-only-root-fs: "same s6-overlay init writes outside the mounted volumes during startup"
 spec:
   replicas: 1
@@ -74,7 +74,7 @@ spec:
             memory: 64Mi
       containers:
       - name: sonarr-standard
-        image: ghcr.io/hotio/sonarr:release-4.0.17.2952
+        image: linuxserver/sonarr:4.0.20.3014-ls329
         ports:
         - containerPort: 8989
           name: http

@@ -25,6 +25,19 @@
   "customManagers": [
     {
       "customType": "regex",
+      "description": "Track the OpenTofu version that CI installs. Renovate has no built-in manager for .opentofu-version.",
+      "managerFilePatterns": [
+        "/^\\.opentofu-version$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>[0-9.]+)"
+      ],
+      "depNameTemplate": "opentofu/opentofu",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$"
+    },
+    {
+      "customType": "regex",
       "description": "The kubernetes/flux managers above extract chart versions and top-level manifest images, but not images nested inside arbitrary HelmRelease values (e.g. an initContainer) - this tracks Headlamp's pinned Flux plugin image tag explicitly so it isn't silently missed.",
       "managerFilePatterns": [
         "/^infrastructure/kubernetes/observability/headlamp/helmrelease\\.yaml$/"
@@ -105,6 +118,14 @@
       "depNameTemplate": "ankitects/anki",
       "datasourceTemplate": "github-releases",
       "versioningTemplate": "loose"
+    },
+    {
+      "customType": "regex",
+      "description": "Track the Immich server. Uses GitHub releases because GHCR gives no release dates, so Renovate would hold its updates forever.",
+      "managerFilePatterns": ["/^services/immich/helmrelease\\.yaml$/"],
+      "matchStrings": ["\\n\\s+tag:\\s*(?<currentValue>v[0-9.]+)"],
+      "depNameTemplate": "immich-app/immich",
+      "datasourceTemplate": "github-releases"
     }
   ],
   "hostRules": [
@@ -125,7 +146,7 @@
     {
       "description": "Default docker versioning treats linuxserver's -lsNNN build suffix as a compatibility tag, so no newer tag ever matches (#196). Parse it as a revision instead. Covers 3- and 4-part app versions plus qbittorrent's -rN and _vX.Y.Z (libtorrent) infixes.",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["lscr.io/linuxserver/**", "ghcr.io/linuxserver/**"],
+      "matchPackageNames": ["linuxserver/**", "lscr.io/linuxserver/**", "ghcr.io/linuxserver/**"],
       "matchCurrentValue": "/-ls\\d+$/",
       "versioning": "regex:^v?(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:\\.(?<build>\\d+))?(?:-r\\d+|_v[\\d.]+)?-ls(?<revision>\\d+)$"
     },
@@ -176,13 +197,11 @@
     {
       "description": "Automerge patch bumps for app workloads; platformAutomerge is off because main has no required checks, so GitHub native auto-merge would merge before CI passes.",
       "matchFileNames": [
-        "services/13ft/**",
         "services/downloads-standard/**",
         "services/immich/**",
         "services/immich-power-tools/**",
         "services/jellyfin/**",
         "services/jellystat/**",
-        "services/ladder/**",
         "services/productivity/**"
       ],
       "matchUpdateTypes": ["patch"],
@@ -193,8 +212,18 @@
       "commitMessagePrefix": "[Auto-Merge]"
     },
     {
+      "description": "gluetun and qBittorrent share a pod, so updating either one restarts the VPN. Merge both by hand, in one PR, and outside the arr stack groups so they do not block its automerge.",
+      "matchPackageNames": ["qmcgaw/gluetun", "linuxserver/qbittorrent"],
+      "groupName": "gluetun and qBittorrent",
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "prBodyNotes": [
+        "**After merging:** check that torrents are downloading and seeding again. A bad gluetun release stops all of them."
+      ]
+    },
+    {
       "description": "Automerge Headlamp's minor and patch bumps. It's a read-only dashboard that's rarely used, so staying current matters more than reviewing each release.",
-      "matchPackageNames": ["headlamp", "ghcr.io/headlamp-k8s/headlamp-plugin-flux"],
+      "matchPackageNames": ["headlamp"],
       "matchUpdateTypes": ["minor", "patch"],
       "automerge": true,
       "automergeType": "pr",
@@ -205,6 +234,16 @@
     {
       "description": "Automerge ntfy's patch bumps. It is tailnet-only and a bad patch rolls back easily. Minors stay manual since they have changed config and auth behavior.",
       "matchPackageNames": ["binwiederhier/ntfy"],
+      "matchUpdateTypes": ["patch"],
+      "automerge": true,
+      "automergeType": "pr",
+      "automergeStrategy": "squash",
+      "platformAutomerge": false,
+      "commitMessagePrefix": "[Auto-Merge]"
+    },
+    {
+      "description": "Automerge OpenTofu's patch bumps. The version file changes nothing live, and CI validates every root with the new version. Minors stay manual because state they write may not open in an older version.",
+      "matchPackageNames": ["opentofu/opentofu"],
       "matchUpdateTypes": ["patch"],
       "automerge": true,
       "automergeType": "pr",
@@ -289,6 +328,86 @@
       "description": "agentgateway's CRD and controller charts share a version; bump them in one PR so the CRDs never lag the controller",
       "matchPackageNames": ["cr.agentgateway.dev/charts/**"],
       "groupName": "agentgateway"
+    },
+    {
+      "description": "GHCR gives no release dates, so Renovate would hold these updates forever. Open their PRs without the wait, and merge by hand because nothing checked the release's age.",
+      "matchDepNames": ["seerr-chart", "ghcr.io/headlamp-k8s/headlamp-plugin-flux", "ghcr.io/jaredtrent/jellyfin-mcp"],
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "groupName": null,
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "prBodyNotes": [
+        "**Before merging:** Renovate could not check this release's age. Look up when {{{newVersion}}} came out, and wait if it is under 6 days old."
+      ]
+    },
+    {
+      "description": "Immich server updates can migrate the photo database, so merge every one by hand, including patches.",
+      "matchPackageNames": ["immich-app/immich"],
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "addLabels": ["needs-live-testing"],
+      "prBodyNotes": [
+        "**Before merging:** this update can migrate the photo database.\n\n1. Read the [release notes](https://github.com/immich-app/immich/releases) for every version since {{{currentVersion}}}.\n2. Check that last night's `immich-db` backup reached R2.\n3. Check that Immich Power Tools supports {{{newVersion}}}."
+      ]
+    },
+    {
+      "description": "Immich's chart installs without its values check, because Helm blocks the schema it loads from GitHub. Review every update by hand, and restore the check once the chart allows it.",
+      "matchFileNames": ["services/immich/helmrelease.yaml"],
+      "matchDepNames": ["immich"],
+      "automerge": false,
+      "commitMessagePrefix": "",
+      "prBodyNotes": [
+        "**Before merging:** this chart installs without checking its values, see `disableSchemaValidation` in `services/immich/helmrelease.yaml`.\n\n1. Run this. No output for `$ref` means the chart is fixed, so remove both `disableSchemaValidation` lines and this Renovate rule.\n   `helm pull oci://ghcr.io/immich-app/immich-charts/immich --version {{{newVersion}}} --untar -d /tmp/immich-chart && grep '\"$ref\": \"http' /tmp/immich-chart/immich/values.schema.json`\n2. If it is not fixed, compare the rendered chart with the live objects, because nothing else catches a wrong value."
+      ]
+    },
+    {
+      "description": "GHCR and similar registries give no release dates, so Renovate would hold their updates forever. This rule and the ones below look up versions in GitHub releases instead.",
+      "matchPackageNames": ["ghcr.io/autobrr/autobrr"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "autobrr/autobrr"
+    },
+    {
+      "description": "Look up exportarr in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/onedr0p/exportarr"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "onedr0p/exportarr"
+    },
+    {
+      "description": "Look up qbittorrent-exporter in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/martabal/qbittorrent-exporter"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "martabal/qbittorrent-exporter"
+    },
+    {
+      "description": "Look up immich-power-tools in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/immich-power-tools/immich-power-tools"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "immich-power-tools/immich-power-tools"
+    },
+    {
+      "description": "Look up talosctl in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/siderolabs/talosctl"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "siderolabs/talos"
+    },
+    {
+      "description": "Look up uv in GitHub releases, which have dates.",
+      "matchPackageNames": ["ghcr.io/astral-sh/uv"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "astral-sh/uv"
+    },
+    {
+      "description": "Look up the agentgateway charts in GitHub releases, which have dates.",
+      "matchPackageNames": ["cr.agentgateway.dev/charts/**"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "agentgateway/agentgateway"
+    },
+    {
+      "description": "Look up the Immich chart in GitHub releases, which have dates. Its release tags look like immich-0.14.0.",
+      "matchPackageNames": ["ghcr.io/immich-app/immich-charts/immich"],
+      "overrideDatasource": "github-releases",
+      "overridePackageName": "immich-app/immich-charts",
+      "extractVersion": "^immich-(?<version>.+)$"
     }
   ]
 }

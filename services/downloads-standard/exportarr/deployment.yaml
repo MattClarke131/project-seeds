@@ -2,7 +2,6 @@
 # One exportarr container per app, all in one pod: exporter bumps or a
 # missing API key Secret never restart or block the apps themselves.
 # API key Secrets are created out of band; see ../README.md.
-# sonarr-anime is skipped: it is kept but unused, so its health checks always fail (#167).
 apiVersion: apps/v1
 kind: Deployment
 metadata:

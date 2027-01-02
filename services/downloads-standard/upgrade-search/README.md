@@ -13,8 +13,7 @@ instead of relying on someone to trigger that search by hand:
 ## How it works
 
 Every 4 hours it pulls the full movie/episode list directly from Radarr
-(`radarr-standard`), Sonarr (`sonarr-standard`), and Sonarr Anime
-(`sonarr-anime`) and filters for monitored items that are missing or whose current file is
+(`radarr-standard`) and Sonarr (`sonarr-standard`) and filters for monitored items that are missing or whose current file is
 still on an x264-family codec, picks up to `BATCH_CAP` of the
 most-overdue candidates across the whole stack, and fires a search for
 them. Up to `MISSING_SLOTS` of each batch go to missing items and the
@@ -60,8 +59,7 @@ preview the rendered ConfigMap locally:
 kubectl kustomize services/downloads-standard | grep -A3 'name: upgrade-search-script'
 ```
 
-Uses the same `radarr-api-key`, `sonarr-api-key`, and
-`sonarr-anime-api-key` secrets as `../recyclarr` — no new secrets needed.
+Uses the same `radarr-api-key` and `sonarr-api-key` secrets as `../recyclarr` — no new secrets needed.
 
 ## Tuning
 

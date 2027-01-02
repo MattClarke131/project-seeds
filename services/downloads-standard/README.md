@@ -21,10 +21,6 @@ truenas_admin@truenas:~$ chown -R 1000:1000 /mnt/<host_name>/media-standard/down
 ## Running and Configuring Recyclarr
 1. Create a secret for each servarr service
 ```bash
-kubectl create secret generic sonarr-anime-api-key \
-  --from-literal=api-key=YOUR_API_KEY_HERE \
-  -n downloads-standard
-
 kubectl create secret generic sonarr-api-key \
   --from-literal=api-key=YOUR_API_KEY_HERE \
   -n downloads-standard
@@ -41,12 +37,12 @@ kubectl apply -f recyclarr/
 
 3. Trigger a manual sync
 ```bash
-kubectl create job --from=cronjob/recyclarr recyclarr-manual-sync-anime -n downloads-standard
+kubectl create job --from=cronjob/recyclarr recyclarr-manual-sync -n downloads-standard
 ```
 
 4. Watch the logs
 ```bash
-kubectl logs -n downloads-standard -l job-name=recyclarr-manual-sync-anime -f
+kubectl logs -n downloads-standard -l job-name=recyclarr-manual-sync -f
 ```
 
 ## exportarr API keys
@@ -77,6 +73,6 @@ make_key_secret sabnzbd-api-key kubectl exec -n downloads-standard deploy/sabnzb
 `unpackerr/` extracts archived torrent downloads (RAR, zip, 7z) that Sonarr and Radarr would otherwise leave stuck in the queue with "Found archive file, might need to be extracted" (#169).
 It deletes the extracted copy 5 minutes after import. The original archive stays so the torrent keeps seeding.
 - **Secrets:** none of its own. It reuses `sonarr-api-key`, `sonarr-portuguese-api-key`, `radarr-api-key` and `radarr-portuguese-api-key`.
-- **Scope:** torrents only. SABnzbd extracts its own downloads. sonarr-anime is skipped (#167).
+- **Scope:** torrents only. SABnzbd extracts its own downloads.
 - **Web UI:** off. Unpackerr v1 starts one on port 5656 by default; `UN_WEBSERVER_LISTEN_ADDR=""` disables it.
 - **Logs:** `kubectl logs -n downloads-standard deploy/unpackerr`. Queue summaries appear only while something is in flight.

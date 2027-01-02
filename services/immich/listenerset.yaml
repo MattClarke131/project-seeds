@@ -1,9 +1,9 @@
-# HTTPS listener on the internal Gateway; cert-manager issues ladder-gateway-tls from the annotation.
+# HTTPS listener on the internal Gateway; cert-manager issues the certificate from the annotation.
 apiVersion: gateway.networking.k8s.io/v1
 kind: ListenerSet
 metadata:
-  name: ladder
-  namespace: ladder
+  name: immich-server
+  namespace: immich
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt-cloudflare
 spec:
@@ -12,10 +12,10 @@ spec:
     namespace: envoy-gateway-system
   listeners:
     - name: https
-      hostname: ladder.labmatt.com
+      hostname: photos.labmatt.com
       protocol: HTTPS
       port: 443
       tls:
         mode: Terminate
         certificateRefs:
-          - name: ladder-gateway-tls
+          - name: immich-server-gateway-tls

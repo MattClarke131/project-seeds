@@ -52,3 +52,15 @@ CREATE EXTENSION IF NOT EXISTS cube CASCADE;
 "
 kubectl rollout restart deployment/immich-server -n immich
 ```
+
+## Upload check
+
+The Needs Action dashboard shows a panel when Immich has received no photo for 14 days. The metric comes from
+`cnpg-metrics.yaml`, which CNPG runs as the `pg_monitor` role. That role needs to read one column. Run this once
+on a new database, and again if an Immich upgrade recreates the `asset` table:
+
+```bash
+primary=$(kubectl get pod -n immich -l cnpg.io/cluster=immich-db,cnpg.io/instanceRole=primary -o name)
+kubectl exec -n immich "$primary" -c postgres -- psql -U postgres -d immich \
+  -c 'GRANT SELECT ("createdAt") ON public.asset TO pg_monitor'
+```

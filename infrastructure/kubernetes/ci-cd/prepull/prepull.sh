@@ -12,7 +12,7 @@ WINDOW_START="${WINDOW_START:-3}"  # local hour, inclusive
 WINDOW_END="${WINDOW_END:-6}"      # local hour, exclusive: no new pull starts after this
 PULL_TIMEOUT="${PULL_TIMEOUT:-900}"
 PULL_PAUSE="${PULL_PAUSE:-5}"
-DISK_MAX_PCT="${DISK_MAX_PCT:-70}"
+DISK_MAX_PCT="${DISK_MAX_PCT:-75}"
 RAZLO_LABEL="${RAZLO_LABEL:-topology.eye-of-michael/physical-host=razlo}"
 # Percent of the last 5 minutes razlo's host spent stalled on disk I/O (idle is about 1-16%, #511 hit about 60%).
 DEFAULT_PRESSURE_QUERY='100 * rate(node_pressure_io_stalled_seconds_total{hostname="razlo-host"}[5m])'

@@ -96,7 +96,10 @@ Order: `livio`, `nicholas`, then `razlo`, each host's workers before the next. U
    ```bash
    talosctl -n <node-ip> patch mc -p '{"machine":{"install":{"image":"<image>"}}}'
    ```
-   Expected: `Applied configuration without a reboot`. Use this merge patch. A JSON patch fails on configs with several documents.
+   Expected: `Applied configuration without a reboot`. Use this merge patch. A JSON patch fails on configs with several documents. A node built on Talos 1.14 or later has an `UnattendedInstallConfig` document instead, so patch that:
+   ```bash
+   talosctl -n <node-ip> patch mc -p '{"apiVersion":"v1alpha1","kind":"UnattendedInstallConfig","installer":{"image":"<image>"}}'
+   ```
 8. Uncordon and let pods settle.
    ```bash
    kubectl uncordon k8s-<node>
@@ -146,6 +149,10 @@ kubectl get pods -A | grep -v -E 'Running|Completed'
 ```
 
 Expected: every node `Ready` on the new version, three etcd members in step, nothing suspended or failing, and no unhealthy pods. Then delete the ZFS safety snapshots as described in the [preflight checklist](preflight-checklist.md).
+
+## Step 8: rebuild the VM templates
+
+Rebuild the template on each Proxmox host by following [Talos setup](../bootstrap/talos.md). New nodes boot from it, so its Talos version must match `talos_version` in `locals.tf`.
 
 ## If a node fails
 

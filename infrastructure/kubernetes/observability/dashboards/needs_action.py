@@ -61,8 +61,8 @@ def build_panels(red):
         return loosened if red else real
 
     return [
-        alerts(limit), backups(limit), drives(limit), host_disks(limit), nodes(limit), etcd(limit), cpu_steal(limit),
-        postgres(limit), tunnel(limit), sites(limit), vpn(limit), site_errors(limit), workloads(limit),
+        alerts(limit), backups(limit), photo_uploads(limit), drives(limit), host_disks(limit), nodes(limit),
+        etcd(limit), cpu_steal(limit), postgres(limit), tunnel(limit), sites(limit), vpn(limit), site_errors(limit), workloads(limit),
         memory(limit), restarts(limit), flux(limit), cronjobs(limit), volumes(limit), certificates(limit),
         graphics_chip(limit), arr_apps(limit), scrape_targets(limit), versions(limit), unused_storage(limit),
         r2_storage(limit), anki(limit),
@@ -83,23 +83,42 @@ def backups(limit):
     postgres_time = "max by (namespace, cnpg_cluster) (cnpg_collector_last_available_backup_timestamp)"
 
     def job_age(cronjob):
-        metric = f'kube_cronjob_status_last_successful_time{{cronjob="{cronjob}"}}'
+        # Falls back to the creation time, so a job that never succeeds still shows.
+        metric = (f'kube_cronjob_status_last_successful_time{{cronjob="{cronjob}"}}'
+                  f' or kube_cronjob_created{{cronjob="{cronjob}"}}')
         return f"time() - max by (namespace, cronjob) ({metric}) > {max_age}"
 
     no_edge_job = 'absent(kube_cronjob_status_last_successful_time{cronjob="edge-backup"})'
     return Panel(
         "backups", "Backups missing or old", "Without these there is nothing to restore from.",
-        "**Backups:** Postgres, etcd or edge server backup missing, or over 2 days old",
+        "**Backups:** Postgres, etcd, sleipnir config or edge server backup missing, or over 2 days old",
         any_of(
             row(f"{postgres_time} == 0", "cnpg_cluster", "Postgres never backed up"),
             row(f"(time() - {postgres_time} > {max_age}) and {postgres_time} > 0",
                 "cnpg_cluster", "Postgres backup over 2 days old"),
             row(job_age("etcd-snapshot"), "cronjob", "etcd snapshot over 2 days old"),
+            row(job_age("etcd-offsite"), "cronjob", "etcd copy in R2 over 2 days old"),
+            nas_row(f"time() - max(scale_truenas_config_backup_last_success) > {max_age}",
+                    "TrueNAS config backup missing or over 2 days old"),
             tag(tag(no_edge_job, "name", "edge server"), "issue", "No scheduled backup (#516)"),
             row(job_age("edge-backup"), "cronjob", "Edge backup over 2 days old")),
         needs=["cnpg_collector_last_available_backup_timestamp",
-               'kube_cronjob_status_last_successful_time{cronjob="etcd-snapshot"}'],
+               'kube_cronjob_status_last_successful_time{cronjob="etcd-snapshot"}',
+               'kube_cronjob_created{cronjob="etcd-offsite"}',
+               "scale_truenas_config_backup_last_success"],
         hide=["Value", "cnpg_cluster", "cronjob"])
+
+
+def photo_uploads(limit):
+    newest = "cnpg_immich_uploads_newest_timestamp_seconds"
+    return Panel(
+        "photos", "No new photos in Immich",
+        "Nothing uploaded for 14 days. Open the Immich app on the phone and check that it is logged in and"
+        " backing up. This also shows if no photos were taken.",
+        "**Immich uploads:** no new photo for 14 days",
+        f"time() - max({newest}) > {limit(14, 0)} * {DAY}",
+        needs=[newest], rename={"Value": "since last upload"},
+        formats={"since last upload": {"unit": "s", "custom.align": "left"}})
 
 
 def drives(limit):

@@ -21,3 +21,6 @@ echo "scale.truenas.dataset.k8s.used $DATASET_USED $(date +%s)" | nc -w1 10.0.10
 echo "scale.truenas.dataset.k8s.snapshot_used $SNAPSHOT_USED $(date +%s)" | nc -w1 10.0.10.61 2003
 echo "scale.truenas.dataset.k8s_iscsi.used $ISCSI_DATASET_USED $(date +%s)" | nc -w1 10.0.10.61 2003
 echo "scale.truenas.dataset.k8s_iscsi.snapshot_used $ISCSI_SNAPSHOT_USED $(date +%s)" | nc -w1 10.0.10.61 2003
+# 0 means backup_config.sh has never succeeded.
+CONFIG_BACKUP=$(cat "$(dirname "$(realpath "$0")")/.config-backup-last-success" 2>/dev/null)
+echo "scale.truenas.config_backup.last_success ${CONFIG_BACKUP:-0} $(date +%s)" | nc -w1 10.0.10.61 2003

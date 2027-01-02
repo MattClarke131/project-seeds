@@ -4,17 +4,14 @@ metadata:
   name: postgres
   namespace: database
 spec:
+  # Pinned so a rebuild gets this version, not the operator's default.
+  imageName: ghcr.io/cloudnative-pg/postgresql:18.1-system-trixie
   bootstrap:
     initdb:
       database: jfstat
       owner: app
   managed:
     roles:
-      - name: sonarr-anime
-        ensure: present
-        login: true
-        passwordSecret:
-          name: postgres-sonarr-anime
       - name: radarr
         ensure: present
         login: true
@@ -95,10 +92,6 @@ spec:
       - host radarr-main,radarr-log all all reject
       - host all radarr all reject
 
-      - host sonarr-anime-main,sonarr-anime-log sonarr-anime all scram-sha-256
-      - host sonarr-anime-main,sonarr-anime-log all all reject
-      - host all sonarr-anime all reject
-
       - host sonarr-portuguese-main,sonarr-portuguese-log sonarr-portuguese all scram-sha-256
       - host sonarr-portuguese-main,sonarr-portuguese-log all all reject
       - host all sonarr-portuguese all reject
@@ -141,6 +134,13 @@ spec:
   affinity:
     podAntiAffinityType: required
     topologyKey: topology.eye-of-michael/physical-host
+  # Memory request covers peak use to avoid eviction; no CPU limit, to avoid throttling.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 768Mi
+    limits:
+      memory: 1536Mi
   storage:
     size: 50Gi
     storageClass: nfs-provisioner

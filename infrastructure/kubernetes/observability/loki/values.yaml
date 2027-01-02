@@ -17,6 +17,14 @@ loki:
     type: filesystem
   limits_config:
     retention_period: 4320h
+  rulerConfig:
+    storage:
+      type: local
+      local:
+        directory: /rules
+    # Scratch space. It must differ from the rules directory.
+    rule_path: /tmp/loki-ruler
+    alertmanager_url: http://kube-prometheus-stack-alertmanager.observability.svc.cluster.local:9093
   compactor:
     working_directory: /var/loki/compactor
     retention_enabled: true
@@ -24,20 +32,12 @@ loki:
 
 singleBinary:
   replicas: 1
+  # A separate PVC (pvc.yaml): StatefulSet volume claims cannot change after creation.
   persistence:
-    enabled: true
-    storageClass: nfs-provisioner
-    size: 50Gi
-    # Chart defaults both to Delete - under Flux's prune:true, a bad merge
-    # that drops this manifest from the kustomization would delete the
-    # StatefulSet and, with the chart default, the PVC and all log history
-    # along with it (the PV's own reclaim policy is also Delete, so PVC
-    # deletion is unrecoverable). Retain means the same accidental
-    # deletion only removes the StatefulSet; the PVC/PV survive since
-    # nothing deletes them as a side effect.
-    enableStatefulSetAutoDeletePVC: true
-    whenDeleted: Retain
-    whenScaled: Retain
+    enabled: false
+    dataVolumeParameters:
+      persistentVolumeClaim:
+        claimName: loki-data-iscsi
 
 read:
   replicas: 0

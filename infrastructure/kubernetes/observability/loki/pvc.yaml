@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: loki-data-iscsi
+  namespace: observability
+  annotations:
+    # Dropping this file by mistake must not delete the log history.
+    kustomize.toolkit.fluxcd.io/prune: disabled
+spec:
+  accessModes:
+    - ReadWriteOncePod
+  storageClassName: truenas-iscsi
+  resources:
+    requests:
+      storage: 50Gi

@@ -184,6 +184,21 @@ spec:
               is reachable at its LoadBalancer IP (`kubectl get svc -n
               observability graphite-exporter`).
 
+    - name: custom-truenas-config-backup
+      rules:
+        # The metric is 0 until the first success, so this also covers a backup that never worked.
+        - alert: TrueNASConfigBackupNotSucceeding
+          expr: time() - max(scale_truenas_config_backup_last_success) > 26 * 3600
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "sleipnir's TrueNAS config has had no successful backup for over a day."
+            description: >-
+              No new config backup reached R2. Existing copies are kept until
+              it succeeds. Run `sudo /mnt/sleipnir/scripts/backup_config.sh`
+              on sleipnir to see the error.
+
     - name: custom-drive-health-records
       rules:
         # One name and label set (host, model, serial) per value, whichever exporter it came from:
@@ -693,3 +708,43 @@ spec:
               it succeeds. Check the latest run with
               `kubectl logs -n postgres-backup job/<name> --all-containers`
               (names from `kubectl get jobs -n postgres-backup`).
+
+    - name: custom-jobs
+      rules:
+        # Clears once the CronJob succeeds again, so old failed Jobs can stay for their logs.
+        - alert: CronJobFailing
+          # The creation time covers a CronJob that has never succeeded.
+          expr: |
+            max by (namespace, cronjob) (label_replace(
+              max by (namespace, job_name) (kube_job_status_start_time)
+              * on (namespace, job_name) group_left (owner_name)
+              max by (namespace, job_name, owner_name) (kube_job_owner{owner_kind="CronJob"})
+              and on (namespace, job_name) kube_job_failed{condition="true"} == 1,
+              "cronjob", "$1", "owner_name", "(.*)"
+            ))
+            > on (namespace, cronjob)
+            max by (namespace, cronjob) (
+              {__name__=~"kube_cronjob_status_last_successful_time|kube_cronjob_created"}
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.namespace }}/{{ $labels.cronjob }} has failed since its last success."
+            description: >-
+              Clears after the next successful run. Find the failed Job with
+              `kubectl get jobs -n {{ $labels.namespace }}`, then read it with
+              `kubectl logs -n {{ $labels.namespace }} job/<name>`.
+        - alert: StandaloneJobFailed
+          # A Job with no CronJob has no later run to clear it, so it fires until deleted.
+          expr: |
+            kube_job_failed{condition="true"} == 1
+            unless on (namespace, job_name) kube_job_owner{owner_kind="CronJob"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Job {{ $labels.namespace }}/{{ $labels.job_name }} failed."
+            description: >-
+              Read it with `kubectl logs -n {{ $labels.namespace }} job/{{ $labels.job_name }}`.
+              Delete the Job to clear this alert.

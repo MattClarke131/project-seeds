@@ -71,7 +71,7 @@ spec:
             memory: 64Mi
       containers:
       - name: prowlarr-standard
-        image: lscr.io/linuxserver/prowlarr:2.5.2.5491-ls157
+        image: linuxserver/prowlarr:2.5.2.5491-ls157
         ports:
         - containerPort: 9696
           name: http

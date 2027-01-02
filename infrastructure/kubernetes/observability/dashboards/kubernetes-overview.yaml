@@ -315,7 +315,7 @@ data:
                 "uid": "prometheus"
               },
               "editorMode": "code",
-              "expr": "time() - max by (cronjob) (kube_cronjob_status_last_successful_time{cronjob=~\"etcd-snapshot|anki-backup|postgres-dump|immich-db-dump\"} or kube_cronjob_created{cronjob=~\"etcd-snapshot|anki-backup|postgres-dump|immich-db-dump\"})",
+              "expr": "time() - max by (cronjob) (kube_cronjob_status_last_successful_time{cronjob=~\"etcd-snapshot|etcd-offsite|anki-backup|postgres-dump|immich-db-dump\"} or kube_cronjob_created{cronjob=~\"etcd-snapshot|etcd-offsite|anki-backup|postgres-dump|immich-db-dump\"})",
               "legendFormat": "{{cronjob}}",
               "range": false,
               "instant": true,

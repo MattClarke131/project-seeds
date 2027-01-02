@@ -10,23 +10,16 @@ variable "zone_name" {
   default     = "labmatt.com"
 }
 
-variable "ingress_ip" {
-  description = "Internal ingress-nginx LoadBalancer IP on the k8sVNet"
-  type        = string
-  default     = "10.0.10.2"
-}
-
 variable "gateway_ip" {
-  description = "Internal Envoy Gateway LoadBalancer IP on the k8sVNet, replacing ingress_ip (#444)"
+  description = "Internal Envoy Gateway LoadBalancer IP on the k8sVNet"
   type        = string
   default     = "10.0.10.62"
 }
 
 variable "gateway_hostnames" {
-  description = "Subdomains already moved from ingress-nginx to the internal Envoy Gateway"
+  description = "Subdomains with their own record for the internal Envoy Gateway, from before the wildcard moved there"
   type        = set(string)
   default = [
-    "13ft",
     "agents",
     "anki",
     "audiobooks",
@@ -38,7 +31,6 @@ variable "gateway_hostnames" {
     "headlamp",
     "jellyfin",
     "jellystat",
-    "ladder",
     "ntfy",
     "prometheus",
     "prowlarr",
@@ -47,7 +39,6 @@ variable "gateway_hostnames" {
     "radarr-portuguese",
     "sabnzbd",
     "sonarr",
-    "sonarr-anime",
     "sonarr-portuguese",
     "todo",
     "vikunja",

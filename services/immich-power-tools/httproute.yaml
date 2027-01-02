@@ -1,17 +1,17 @@
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
 metadata:
-  name: sonarr-anime
-  namespace: downloads-standard
+  name: immich-power-tools
+  namespace: immich
 spec:
   parentRefs:
     - group: gateway.networking.k8s.io
       kind: ListenerSet
-      name: sonarr-anime
+      name: immich-power-tools
       sectionName: https
   hostnames:
-    - sonarr-anime.labmatt.com
+    - tools.photos.labmatt.com
   rules:
     - backendRefs:
-        - name: sonarr-anime
-          port: 8989
+        - name: immich-power-tools
+          port: 3000

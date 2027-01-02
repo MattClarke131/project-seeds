@@ -15,9 +15,12 @@ spec:
         kind: HelmRepository
         name: immich
   install:
+    # Helm blocks the schema this chart loads from GitHub. renovate.json says when to remove this.
+    disableSchemaValidation: true
     remediation:
       retries: 1
   upgrade:
+    disableSchemaValidation: true
     remediation:
       retries: 1
   values:
@@ -50,19 +53,3 @@ spec:
                     secretKeyRef:
                       name: immich-db-user
                       key: password
-      ingress:
-        main:
-          enabled: true
-          className: nginx
-          annotations:
-            nginx.ingress.kubernetes.io/force-ssl-redirect: "true"
-            cert-manager.io/cluster-issuer: letsencrypt-cloudflare
-          hosts:
-            - host: photos.labmatt.com
-              paths:
-                - path: /
-                  pathType: Prefix
-          tls:
-            - hosts:
-                - photos.labmatt.com
-              secretName: labmatt-com-tls

@@ -28,9 +28,8 @@ talosctl's default lookup path first:
 ```bash
 ./tofu.sh output -raw talosconfig > ~/.talos/config
 ```
-Re-run that whenever the cluster's certs are regenerated (e.g. an apply that
-recreates `talos_machine_secrets`), or `~/.talos/config` goes stale and
-`talosctl` fails with `x509: certificate signed by unknown authority`.
+If `talosctl` fails with `x509: certificate signed by unknown authority`, that
+file is stale. Run the command again.
 
 Initialize Kubernetes and generate kubeconfig:
 ```bash

@@ -3,6 +3,11 @@
 # Generate Talos cluster secrets (PKI materials)
 resource "talos_machine_secrets" "cluster" {
   talos_version = local.cluster_secrets_talos_version
+
+  # Replacing this regenerates every CA and token, so state would no longer match the running cluster.
+  lifecycle {
+    prevent_destroy = true
+  }
 }
 
 # Resolve each role's extension set into a Talos Image Factory schematic ID, fed into
@@ -40,6 +45,18 @@ data "http" "worker_schematic" {
 locals {
   control_plane_install_image = "factory.talos.dev/installer/${jsondecode(data.http.control_plane_schematic.response_body).id}:${local.talos_version}"
   worker_install_image        = "factory.talos.dev/installer/${jsondecode(data.http.worker_schematic.response_body).id}:${local.talos_version}"
+
+  # Kubelet's default of 85% is past the disk limit where prepull stops pulling (75%).
+  # The minimum age keeps images that prepull downloaded for open PRs. See docs/prepull-renovate-images.md.
+  kubelet_image_cleanup_patch = yamlencode({
+    apiVersion = "v1alpha1"
+    kind       = "KubeletConfig"
+    config = {
+      imageGCHighThresholdPercent = 60
+      imageGCLowThresholdPercent  = 50
+      imageMinimumGCAge           = "96h"
+    }
+  })
 }
 
 # Generate machine configuration for each control plane node
@@ -54,66 +71,93 @@ data "talos_machine_configuration" "controlplane" {
   kubernetes_version = local.kubernetes_version
 
   config_patches = [
+    # Talos 1.14 generates these settings as separate documents and rejects the
+    # same settings under v1alpha1 `machine` or `cluster`.
     yamlencode({
-      machine = {
-        install = {
-          image = local.control_plane_install_image
-        }
-        network = {
-          interfaces = [{
-            deviceSelector = {
-              hardwareAddr = lower(each.value.mac_address)
-            }
-            addresses = ["${each.value.ip_address}/24"]
-            routes = [{
-              network = "0.0.0.0/0"
-              gateway = local.gateway_ip
-            }]
-            vip = {
-              ip = local.cluster_vip
-            }
-          }]
-          nameservers = local.nameservers
-        }
-        # Which Proxmox host this VM runs on, for anti-affinity across physical boxes.
-        nodeLabels = {
-          "topology.${var.cluster_name}/physical-host" = each.value.proxmox_node
+      apiVersion = "v1alpha1"
+      kind       = "UnattendedInstallConfig"
+      installer = {
+        image = local.control_plane_install_image
+      }
+      provisioning = {
+        diskSelector = {
+          match = "disk.dev_path == \"/dev/sda\""
         }
       }
-      # Talos binds these to 127.0.0.1 by default (loopback-only, unreachable
-      # from Prometheus running elsewhere in the cluster). See
-      # docs/adr/003-control-plane-metrics-exposure.md for the tradeoff.
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "LinkAliasConfig"
+      name       = "lan"
+      selector = {
+        match = "mac(link.permanent_addr) == \"${lower(each.value.mac_address)}\""
+      }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "LinkConfig"
+      name       = "lan"
+      addresses  = [{ address = "${each.value.ip_address}/24" }]
+      routes     = [{ gateway = local.gateway_ip }]
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "Layer2VIPConfig"
+      name       = local.cluster_vip
+      link       = "lan"
+    }),
+    yamlencode({
+      apiVersion  = "v1alpha1"
+      kind        = "ResolverConfig"
+      nameservers = [for ip in local.nameservers : { address = ip }]
+    }),
+    # Which Proxmox host this VM runs on, for anti-affinity across physical boxes.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      labels = {
+        "topology.${var.cluster_name}/physical-host" = each.value.proxmox_node
+      }
+    }),
+    local.kubelet_image_cleanup_patch,
+    # Talos binds these to 127.0.0.1 by default, so Prometheus cannot reach them.
+    # See docs/adr/003-control-plane-metrics-exposure.md for the tradeoff.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeControllerManagerConfig"
+      extraArgs = {
+        "bind-address" = "0.0.0.0"
+      }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeSchedulerConfig"
+      extraArgs = {
+        "bind-address" = "0.0.0.0"
+      }
+    }),
+    # etcd has no document of its own in Talos 1.14.
+    # A full node reboot is required to apply changes to etcd.
+    yamlencode({
       cluster = {
-        controllerManager = {
-          extraArgs = {
-            "bind-address" = "0.0.0.0"
-          }
-        }
-        scheduler = {
-          extraArgs = {
-            "bind-address" = "0.0.0.0"
-          }
-        }
-        proxy = {
-          disabled = true
-          extraArgs = {
-            "metrics-bind-address" = "0.0.0.0:10249"
-          }
-        }
-        # Flannel -> Cilium (#6). Cilium is installed manually, outside Flux,
-        # the first time this takes effect - see infrastructure/kubernetes/cilium/.
-        network = {
-          cni = {
-            name = "none"
-          }
-        }
-        # A full node reboot is required to apply changes to etcd.
         etcd = {
           extraArgs = {
             "listen-metrics-urls" = "http://0.0.0.0:2381"
           }
         }
       }
+    }),
+    # Cilium replaces kube-proxy and Flannel. A new cluster has no pod network
+    # until Cilium is installed - see docs/bootstrap/cilium.md.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeProxyConfig"
+      enabled    = false
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeFlannelCNIConfig"
+      "$patch"   = "delete"
     }),
     # Talos 1.12+ deprecated machine.network.hostname in favor of this
     # document - setting both makes config acquisition crash on a fresh
@@ -207,33 +251,49 @@ data "talos_machine_configuration" "worker" {
   kubernetes_version = local.kubernetes_version
 
   config_patches = [
+    # Talos 1.14 generates these settings as separate documents and rejects the
+    # same settings under v1alpha1 `machine` or `cluster`.
     yamlencode({
-      machine = {
-        install = {
-          # i915 is universal across workers so any node is upgrade-ready for GPU passthrough
-          # without a separate talosctl upgrade later - see locals.gpu_passthrough_worker_key
-          # for which node actually has the PCI device attached (hostpci0).
-          image = local.worker_install_image
-        }
-        network = {
-          interfaces = [{
-            deviceSelector = {
-              hardwareAddr = lower(each.value.mac_address)
-            }
-            addresses = ["${each.value.ip_address}/24"]
-            routes = [{
-              network = "0.0.0.0/0"
-              gateway = local.gateway_ip
-            }]
-          }]
-          nameservers = local.nameservers
-        }
-        # Which Proxmox host this VM runs on, for anti-affinity across physical boxes.
-        nodeLabels = {
-          "topology.${var.cluster_name}/physical-host" = each.value.proxmox_node
+      apiVersion = "v1alpha1"
+      kind       = "UnattendedInstallConfig"
+      installer = {
+        image = local.worker_install_image
+      }
+      provisioning = {
+        diskSelector = {
+          match = "disk.dev_path == \"/dev/sda\""
         }
       }
     }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "LinkAliasConfig"
+      name       = "lan"
+      selector = {
+        match = "mac(link.permanent_addr) == \"${lower(each.value.mac_address)}\""
+      }
+    }),
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "LinkConfig"
+      name       = "lan"
+      addresses  = [{ address = "${each.value.ip_address}/24" }]
+      routes     = [{ gateway = local.gateway_ip }]
+    }),
+    yamlencode({
+      apiVersion  = "v1alpha1"
+      kind        = "ResolverConfig"
+      nameservers = [for ip in local.nameservers : { address = ip }]
+    }),
+    # Which Proxmox host this VM runs on, for anti-affinity across physical boxes.
+    yamlencode({
+      apiVersion = "v1alpha1"
+      kind       = "KubeNodeConfig"
+      labels = {
+        "topology.${var.cluster_name}/physical-host" = each.value.proxmox_node
+      }
+    }),
+    local.kubelet_image_cleanup_patch,
     # Talos 1.12+ deprecated machine.network.hostname in favor of this
     # document - setting both makes config acquisition crash on a fresh
     # install ("static hostname is already set"). See issue #159.

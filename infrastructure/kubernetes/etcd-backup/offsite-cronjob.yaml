@@ -1,0 +1,136 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-offsite
+  namespace: etcd-backup
+spec:
+  # Half an hour after etcd-snapshot. Separate, so an R2 outage can't fail the local snapshot.
+  schedule: "30 3 * * *"  # UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app: etcd-offsite
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            fsGroup: 1000
+            runAsNonRoot: true
+            seccompProfile:
+              type: RuntimeDefault
+          initContainers:
+            - name: prepare
+              image: busybox:1.38
+              command: ["/bin/sh", "/scripts/prepare.sh"]
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 256Mi
+              volumeMounts:
+                - name: prepare-script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+          containers:
+            - name: upload
+              image: rclone/rclone:1.76.1
+              command: ["/bin/sh", "/scripts/upload.sh"]
+              env:
+                - name: CLUSTER
+                  value: etcd
+                - name: RCLONE_CONFIG_R2_TYPE
+                  value: s3
+                - name: RCLONE_CONFIG_R2_PROVIDER
+                  value: Cloudflare
+                # The key can't create buckets, so don't try.
+                - name: RCLONE_CONFIG_R2_NO_CHECK_BUCKET
+                  value: "true"
+                - name: RCLONE_CONFIG_R2_ENDPOINT
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-credentials
+                      key: endpoint
+                - name: RCLONE_CONFIG_R2_ACCESS_KEY_ID
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-credentials
+                      key: access-key-id
+                - name: RCLONE_CONFIG_R2_SECRET_ACCESS_KEY
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-credentials
+                      key: secret-access-key
+                - name: ENCRYPTION_PASSPHRASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: r2-credentials
+                      key: encryption-passphrase
+                - name: RCLONE_CONFIG_DUMPS_TYPE
+                  value: crypt
+                - name: RCLONE_CONFIG_DUMPS_REMOTE
+                  value: r2:labmatt-cluster-backup
+                # Encrypt contents only, so runs stay readable in the dashboard.
+                - name: RCLONE_CONFIG_DUMPS_FILENAME_ENCRYPTION
+                  value: "off"
+                - name: RCLONE_CONFIG_DUMPS_DIRECTORY_NAME_ENCRYPTION
+                  value: "false"
+                - name: RCLONE_CONFIG
+                  value: /tmp/rclone.conf
+              securityContext:
+                readOnlyRootFilesystem: true
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  cpu: "1"
+                  memory: 512Mi
+              volumeMounts:
+                - name: upload-script
+                  mountPath: /scripts
+                  readOnly: true
+                - name: work
+                  mountPath: /work
+                  readOnly: true
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: prepare-script
+              configMap:
+                name: etcd-offsite-scripts
+            - name: upload-script
+              configMap:
+                name: r2-upload-script
+            - name: backup
+              persistentVolumeClaim:
+                claimName: etcd-snapshots
+                readOnly: true
+            - name: work
+              emptyDir:
+                sizeLimit: 1Gi
+            - name: tmp
+              emptyDir: {}

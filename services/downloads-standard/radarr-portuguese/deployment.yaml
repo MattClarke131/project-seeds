@@ -74,7 +74,7 @@ spec:
             memory: 64Mi
       containers:
       - name: radarr-portuguese
-        image: lscr.io/linuxserver/radarr:6.3.0.10514-ls314
+        image: linuxserver/radarr:6.3.0.10514-ls314
         ports:
         - containerPort: 7878
           name: http

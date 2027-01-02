@@ -79,7 +79,9 @@ spec:
                 requests:
                   storage: 50Gi
 
-        retention: 30d
+        # 90 days needs about 88 GiB. The size cap stops growth from filling the pool.
+        retention: 90d
+        retentionSize: 110GB
 
         resources:
           requests:
@@ -156,6 +158,9 @@ spec:
         # custom-alerts.yaml using the same "workload RAM %" formula the
         # proxmox-overview dashboard uses.
         NodeMemoryHighUtilization: true
+        # Fires for as long as a failed Job exists, even after the CronJob recovers.
+        # Replaced by CronJobFailing and StandaloneJobFailed in custom-alerts.yaml.
+        KubeJobFailed: true
 
     alertmanager:
       alertmanagerSpec:
@@ -204,8 +209,20 @@ spec:
             - matchers: [alertname = "Watchdog"]
               receiver: ntfy-bridge
               repeat_interval: 1h
+            # Overheating can damage a drive, so it may notify at any hour.
+            - matchers: [alertname = "DriveTemperatureHigh"]
+              receiver: ntfy-bridge
             - matchers: [severity =~ "critical|warning"]
               receiver: ntfy-bridge
+              mute_time_intervals: [overnight]
+        # Alerts still firing at 9:00 are sent then.
+        time_intervals:
+          - name: overnight
+            time_intervals:
+              - times:
+                  - start_time: "00:00"
+                    end_time: "09:00"
+                location: America/New_York
         templates:
           - /etc/alertmanager/config/*.tmpl
 
